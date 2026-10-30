@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<title>Education Super CMS — Students, Product & Program Management</title>
+<style>
+  :root {
+    --background:#F3F4F6; --card:#FFFFFF; --foreground:#111827; --muted:#6B7280;
+    --primary:#0C8C8E; --primary-soft:#DDF3F1; --teal:#0C8C8E; --teal-soft:#DDF3F1;
+    --orange:#F4B73D; --orange-soft:#FFF4D6; --blue:#133242; --blue-soft:#E2EBEF;
+    --rose:#E11D48; --rose-soft:#FFE4E6; --green:#16A34A; --green-soft:#DCFCE7;
+    --amber:#B77908; --amber-soft:#FFF0C2; --purple:#7C3AED; --purple-soft:#F3E8FF;
+    --line:#E5EAEC; --dark:#133242;
+    --shadow:0 20px 40px -10px rgba(17,24,39,.08); --radius:26px;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--background); color:var(--foreground); font-family:"Plus Jakarta Sans",Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+  button,select,input,textarea { font:inherit; }
+  button { cursor:pointer; }
+  
+  .app { min-height:100vh; display:grid; grid-template-columns:248px minmax(0,1fr); gap:22px; padding:20px; max-width:1720px; margin:auto; transition:grid-template-columns .22s ease,gap .22s ease; }
+  .app.sidebar-collapsed { grid-template-columns:76px minmax(0,1fr); gap:18px; }
+  
+  /* SIDEBAR STYLES */
+  .sidebar { background:#fff; border-radius:30px; padding:22px 14px; box-shadow:var(--shadow); display:flex; flex-direction:column; min-height:calc(100vh - 40px); }
+  .brand { display:flex; align-items:center; gap:11px; padding:4px 7px 26px; position:relative; }
+  .brand-copy { min-width:0; }
+  .collapse-btn { margin-left:auto;flex-shrink:0;width:28px;height:28px;border:1px solid var(--line);border-radius:99px;background:#fff;color:#133242;font-size:16px;line-height:1;display:grid;place-items:center;transition:0.2s ease; }
+  .sidebar-collapsed .brand { justify-content:center;padding:4px 0 26px;flex-wrap:wrap; }
+  .sidebar-collapsed .brand-copy,.sidebar-collapsed .nav-label,.sidebar-collapsed .nav button .nav-text,.sidebar-collapsed .nav-count,.sidebar-collapsed .nav-arrow,.sidebar-collapsed .help-card,.sidebar-collapsed .profile-copy,.sidebar-collapsed .dots { display:none; }
+  .sidebar-collapsed .collapse-btn { margin:8px auto 0;transform:rotate(180deg); }
+  .sidebar-collapsed .nav button { justify-content:center;padding:12px 0;gap:0; }
+  .sidebar-collapsed .nav-icon { width:auto;font-size:18px; }
+  .sidebar-collapsed .sidebar { padding-left:10px;padding-right:10px; }
+  .sidebar-collapsed .nav-item-group .nav-sub { display:none !important; }
+  .brand-mark { width:40px;height:40px;border-radius:15px;background:linear-gradient(135deg,#0C8C8E,#133242);display:grid;place-items:center;color:#fff;font-weight:900;font-size:19px;box-shadow:0 8px 18px #0C8C8E33; }
+  .brand-name { font-weight:800; letter-spacing:-.5px; font-size:17px; }
+  .brand-sub { font-size:11px;color:var(--muted);margin-top:2px; }
+  .nav-label { font-size:10px;letter-spacing:1.5px;font-weight:800;color:#9CA3AF;padding:15px 13px 8px; }
+  .nav { display:flex;flex-direction:column;gap:5px; }
+  .nav button { border:0;background:transparent;color:#6B7280;padding:12px 13px;border-radius:13px;text-align:left;display:flex;align-items:center;gap:12px;font-weight:650;font-size:13px;transition:.15s;white-space:nowrap;width:100%; }
+  .nav button:hover { background:#F9FAFB;color:var(--foreground); }
+  .nav button.active { color:var(--primary);background:var(--primary-soft);font-weight:800; }
+  .nav-icon { width:20px;text-align:center;font-size:16px; }
+  .nav .nav-count { margin-left:auto;background:var(--rose-soft);color:var(--rose);border-radius:999px;padding:3px 7px;font-size:10px;font-weight:800; }
+  .nav-arrow { margin-left:auto; font-size:10px; transition:transform 0.2s ease; display:inline-block; }
+  .nav-item-group.open .nav-arrow { transform:rotate(90deg); }
+  
+  /* CHILD MENU STYLES */
+  .nav-sub { display:none; flex-direction:column; gap:3px; padding-left:8px; margin-top:2px; margin-bottom:4px; }
+  .nav-item-group.open .nav-sub { display:flex; }
+  .nav-sub button { padding:8px 10px; font-size:12px; border-radius:10px; font-weight:600; }
+  .nav-sub button.active { color:var(--primary); background:rgba(12, 140, 142, 0.12); font-weight:800; }
+
+  main { min-width:0;padding:4px 4px 28px; }
+  .topbar { display:flex;align-items:center;justify-content:space-between;gap:16px;margin:2px 0 24px; }
+  .crumb { color:var(--muted);font-size:12px;margin-bottom:4px; }
+  .page-title { font-size:26px;letter-spacing:-0.8px;font-weight:850;margin:0; }
+  .top-actions { display:flex;align-items:center;gap:12px; }
+  .branch-badge { background:#fff;border:1px solid #E5E7EB;border-radius:999px;padding:10px 16px;font-size:12px;font-weight:800;color:#133242;display:flex;align-items:center;gap:6px;box-shadow:0 4px 14px #11182705; }
+  .branch-badge i { color:var(--primary);font-style:normal; }
+  
+  .icon-btn { width:42px;height:42px;border:0;background:#fff;border-radius:50%;position:relative;font-size:17px;box-shadow:0 4px 14px #11182705;display:grid;place-items:center;color:#374151;transition:.15s; }
+  .icon-btn:hover { background:#F9FAFB; }
+  .notify-dot { position:absolute;width:9px;height:9px;background:var(--rose);border:2px solid #fff;border-radius:50%;top:7px;right:7px; }
+
+  .profile-menu-container { position:relative; }
+  .profile-btn { display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #EEF0F4;border-radius:999px;padding:5px 12px 5px 6px;cursor:pointer;box-shadow:0 4px 14px #11182705;transition:.15s; }
+  .profile-btn:hover { background:#F9FAFB; }
+  .profile-btn .avatar-mini { width:32px;height:32px;border-radius:50%;background:#0C8C8E;color:#fff;display:grid;place-items:center;font-weight:800;font-size:11px; }
+  .profile-btn .user-name { font-size:12px;font-weight:800;color:#111827; }
+
+  .card { background:var(--card);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);min-width:0; }
+  .pill { display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap; }
+  .pill:before { content:"";width:6px;height:6px;border-radius:50%;background:currentColor; }
+  .pill-rose { background:var(--rose-soft);color:#BE123C; }
+  .pill-amber { background:var(--amber-soft);color:#B45309; }
+  .pill-blue { background:var(--blue-soft);color:#1D4ED8; }
+  .pill-teal { background:var(--primary-soft);color:#0C686D; }
+  .pill-green { background:var(--green-soft);color:#16A34A; }
+  .pill-purple { background:var(--purple-soft);color:var(--purple); }
+  .pill-gray { background:#F3F4F6;color:#6B7280; }
+
+  /* Subview page container */
+  .page-view { display:none; }
+  .page-view.active-view { display:block; }
+
+  /* CONTROLS */
+  .schedule-controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin-bottom:22px; background:#fff; padding:16px 20px; border-radius:24px; box-shadow:var(--shadow); }
+
+  .filter-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:1; max-width:750px; }
+  .filter-search { display:flex; align-items:center; gap:8px; background:#F8FAFC; border:1px solid var(--line); border-radius:14px; padding:9px 14px; flex:1; min-width:200px; }
+  .filter-search input { border:0; outline:0; background:transparent; font-size:12px; width:100%; }
+  .filter-select { border:1px solid var(--line); background:#F8FAFC; padding:9px 14px; border-radius:14px; font-size:12px; font-weight:700; color:var(--foreground); outline:0; }
+
+  /* TABLES */
+  .students-table-container { background:#fff; border-radius:24px; box-shadow:var(--shadow); overflow-x:auto; border:1px solid #EDF1F5; }
+  .students-table { width:100%; border-collapse:collapse; text-align:left; font-size:13px; }
+  .students-table th { background:#F8FAFC; padding:16px 16px; font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid #E5E7EB; white-space:nowrap; }
+  .students-table td { padding:16px 16px; border-bottom:1px solid #F3F4F6; color:#374151; vertical-align:middle; }
+  .students-table tr:hover { background:#F9FAFB; }
+
+  .student-profile-badge { display:flex; align-items:center; gap:12px; }
+  .student-avatar { width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg, var(--teal), var(--blue)); color:#fff; font-weight:850; font-size:14px; display:grid; place-items:center; flex-shrink:0; }
+  .student-name-link { font-weight:800; color:var(--dark); text-decoration:none; font-size:14px; display:block; cursor:pointer; }
+  .student-name-link:hover { color:var(--primary); text-decoration:underline; }
+  .student-subinfo { font-size:11px; color:var(--muted); font-weight:600; }
+
+  /* PROGRAM ROADMAP STYLES */
+  .program-cards-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:20px; }
+  .program-card { background:#fff; border-radius:24px; padding:24px; box-shadow:var(--shadow); border:1px solid #EDF1F5; transition:transform .2s ease, box-shadow .2s ease; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden; }
+  .program-card:hover { transform:translateY(-4px); box-shadow:0 25px 50px -12px rgba(12,140,142,0.15); border-color:var(--primary-soft); }
+  .program-icon { width:56px; height:56px; border-radius:18px; display:grid; place-items:center; font-size:26px; margin-bottom:16px; }
+  .program-card-title { font-size:18px; font-weight:850; color:var(--dark); margin:0 0 6px 0; }
+  .program-card-desc { font-size:12px; color:var(--muted); margin:0 0 16px 0; line-height:1.5; }
+  .program-card-footer { display:flex; align-items:center; justify-content:space-between; border-top:1px solid #F3F4F6; padding-top:14px; margin-top:auto; font-size:12px; font-weight:750; color:var(--primary); }
+
+  /* ROADMAP VIEW STYLES */
+  .roadmap-container { position:relative; padding:20px 0; max-width:900px; margin:0 auto; }
+  .roadmap-line { position:absolute; left:50%; top:0; bottom:0; width:4px; background:#E5E7EB; transform:translateX(-50%); z-index:1; }
+  .roadmap-step { display:flex; align-items:center; margin-bottom:40px; position:relative; z-index:2; }
+  .roadmap-step:nth-child(odd) { flex-direction:row-reverse; }
+  .roadmap-step:nth-child(odd) .roadmap-content { text-align:right; }
+  .roadmap-content { width:45%; background:#fff; padding:22px; border-radius:20px; box-shadow:var(--shadow); border:1px solid #EDF1F5; transition:0.2s; cursor:pointer; }
+  .roadmap-content:hover { border-color:var(--primary); transform:scale(1.02); }
+  .roadmap-node { width:44px; height:44px; border-radius:50%; background:var(--primary); color:#fff; display:grid; place-items:center; font-weight:850; font-size:16px; border:4px solid #fff; box-shadow:0 4px 12px rgba(0,0,0,0.1); margin:0 auto; z-index:3; flex-shrink:0; }
+  .roadmap-spacer { width:45%; }
+
+  /* FULL PAGE VIEWS FOR DETAILS & FORMS */
+  .full-page-card { background:var(--card); border-radius:var(--radius); padding:28px; box-shadow:var(--shadow); margin-bottom:20px; }
+  .detail-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px; padding-bottom:18px; border-bottom:1px solid #F3F4F6; flex-wrap:wrap; gap:16px; }
+
+  /* MODAL STYLES */
+  .modal-overlay { position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(17,24,39,0.5); display:none; place-items:center; z-index:1300; backdrop-filter:blur(3px); }
+  .modal-overlay.show { display:grid; }
+  .modal-card { background:#fff; border-radius:24px; padding:26px; width:92%; max-width:680px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); position:relative; max-height:90vh; overflow-y:auto; }
+  .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; border-bottom:1px solid #F3F4F6; padding-bottom:12px; }
+  .modal-title { font-size:18px; font-weight:850; color:var(--dark); margin:0; }
+  .modal-close { border:0; background:transparent; font-size:20px; color:var(--muted); cursor:pointer; }
+  .modal-body { display:flex; flex-direction:column; gap:14px; }
+  .modal-footer { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; border-top:1px solid #F3F4F6; padding-top:14px; }
+  
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .field-group { display:flex; flex-direction:column; gap:4px; }
+  .field-label { font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
+  .field-input, .field-select, .field-textarea { background:#F9FAFB; border:1px solid #E5E7EB; border-radius:12px; padding:10px 14px; font-size:12px; outline:0; font-weight:600; width:100%; }
+  .field-input:focus, .field-select:focus, .field-textarea:focus { border-color:var(--primary); background:#fff; }
+
+  .validity-info-banner { background:#FFFBEB; border:1px solid #FCD34D; color:#92400E; padding:10px 14px; border-radius:12px; font-size:11.5px; font-weight:700; display:flex; align-items:center; gap:8px; margin-top:4px; }
+
+  /* INVOICE & RECEIPT DOCUMENT PREVIEW STYLES */
+  .document-paper { background:#ffffff; color:#1e293b; border:1px solid #e2e8f0; border-radius:16px; padding:32px; font-family:"Plus Jakarta Sans", sans-serif; box-shadow:0 10px 25px -5px rgba(0,0,0,0.05); }
+  .doc-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:28px; border-bottom:2px solid #f1f5f9; padding-bottom:20px; }
+  .doc-type-title { font-size:28px; font-weight:900; letter-spacing:1px; color:#0C8C8E; text-transform:uppercase; margin:0 0 6px 0; }
+  .doc-company-name { font-size:15px; font-weight:800; color:#0f172a; margin-bottom:4px; }
+  .doc-company-sub { font-size:11px; color:#64748b; line-height:1.5; max-width:380px; }
+  .doc-meta-table { font-size:12px; text-align:right; border-collapse:collapse; }
+  .doc-meta-table td { padding:3px 0 3px 12px; }
+  .doc-meta-label { font-weight:700; color:#64748b; }
+  .doc-meta-val { font-weight:800; color:#0f172a; }
+  
+  .doc-billto { background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px 18px; margin-bottom:24px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+  .doc-billto-title { font-size:10px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:4px; }
+  .doc-billto-name { font-size:14px; font-weight:800; color:#0f172a; }
+  .doc-billto-detail { font-size:11.5px; color:#475569; margin-top:2px; }
+
+  .doc-table { width:100%; border-collapse:collapse; margin-bottom:24px; font-size:12px; }
+  .doc-table th { background:#f1f5f9; color:#475569; font-weight:800; text-transform:uppercase; font-size:10.5px; padding:10px 12px; text-align:left; border-bottom:1px solid #cbd5e1; }
+  .doc-table td { padding:12px; border-bottom:1px solid #f1f5f9; color:#1e293b; vertical-align:top; }
+  .doc-table .text-right { text-align:right; }
+
+  .doc-summary { display:flex; justify-content:flex-end; margin-bottom:24px; }
+  .doc-summary-box { width:280px; border-top:2px solid #e2e8f0; padding-top:10px; }
+  .doc-summary-row { display:flex; justify-content:space-between; padding:4px 0; font-size:12px; font-weight:700; color:#475569; }
+  .doc-summary-row.total { font-size:15px; font-weight:900; color:#0C8C8E; border-top:1px solid #cbd5e1; padding-top:8px; margin-top:4px; }
+  .doc-summary-row.paid { color:#16a34a; font-weight:800; }
+
+  .doc-policy-box { background:#fffbe8; border:1px solid #fde047; border-radius:12px; padding:14px; font-size:11px; color:#713f12; line-height:1.5; }
+  .doc-policy-title { font-weight:800; text-transform:uppercase; font-size:10px; letter-spacing:0.5px; margin-bottom:4px; color:#854d0e; }
+
+  /* PRINT SPECIFIC OVERRIDES */
+  @media print {
+    body * { visibility: hidden; }
+    #modalDocPreview, #modalDocPreview * { visibility: visible; }
+    #modalDocPreview { position: absolute; left: 0; top: 0; width: 100%; height: auto; background: none; }
+    .modal-card { max-width: 100% !important; box-shadow: none !important; padding: 0 !important; }
+    .doc-modal-actions, .modal-header, .doc-tab-buttons { display: none !important; }
+  }
+
+  .toast { position:fixed;right:24px;bottom:24px;background:#111827;color:#fff;padding:13px 19px;border-radius:15px;box-shadow:var(--shadow);font-size:13px;font-weight:700;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:2000; }
+  .toast.show { opacity:1;transform:translateY(0); }
+
+  @media(max-width:1180px) {
+    .app { grid-template-columns:210px minmax(0,1fr);gap:15px;padding:14px; }
+    .form-grid { grid-template-columns:1fr; }
+  }
+  @media(max-width:760px) {
+    .app { display:block;padding:12px; }
+    .sidebar { display:none; }
+    .roadmap-line { left:20px; }
+    .roadmap-step, .roadmap-step:nth-child(odd) { flex-direction:row; }
+    .roadmap-spacer { display:none; }
+    .roadmap-node { margin:0 14px 0 0; }
+    .roadmap-content, .roadmap-step:nth-child(odd) .roadmap-content { width:calc(100% - 60px); text-align:left; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">K</div>
+      <div class="brand-copy">
+        <div class="brand-name">Kodecoon</div>
+        <div class="brand-sub">Education Super CMS</div>
+      </div>
+      <button class="collapse-btn" id="sidebarToggle" aria-label="Collapse sidebar" title="Collapse sidebar" onclick="toggleSidebar()">‹</button>
+    </div>
+    <div class="nav-label">WORKSPACE</div>
+    <nav class="nav" id="mainNav">
+      <button data-page="Dashboard" onclick="setPage('Dashboard')"><span class="nav-icon">▦</span><span class="nav-text">Dashboard</span></button>
+      <button data-page="Schedule" onclick="setPage('Schedule')"><span class="nav-icon">📅</span><span class="nav-text">Schedule</span></button>
+      <button data-page="Students" onclick="setPage('Students')"><span class="nav-icon">🎓</span><span class="nav-text">Students</span></button>
+      <button data-page="Products" onclick="setPage('Products')"><span class="nav-icon">📦</span><span class="nav-text">Products</span></button>
+      <button data-page="Program" onclick="setPage('Program')"><span class="nav-icon">📚</span><span class="nav-text">Program</span></button>
+      
+      <!-- SALES MENU WITH CHILD SUBMENU -->
+      <div class="nav-item-group open" id="salesMenuGroup">
+        <button class="active" data-page="Sales" onclick="toggleSalesSubmenu(event)">
+          <span class="nav-icon">🎯</span>
+          <span class="nav-text">Sales</span>
+        </button>
+        <div class="nav-sub" id="salesSubMenu">
+          <button data-salestab="trial" class="active" onclick="selectSalesChildMenu('trial', event)">Trial Class</button>
+          <button data-salestab="enroll" onclick="selectSalesChildMenu('enroll', event)">Enrollment</button>
+          <button data-salestab="rollover" onclick="selectSalesChildMenu('rollover', event)">Rollover</button>
+          <button data-salestab="invoice" onclick="selectSalesChildMenu('invoice', event)">Invoice</button>
+        </div>
+      </div>
+
+      <button data-page="Reports" onclick="setPage('Reports')"><span class="nav-icon">📥</span><span class="nav-text">Reports</span></button>
+      <button data-page="Performance" onclick="setPage('Performance')"><span class="nav-icon">📊</span><span class="nav-text">Performance</span></button>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div>
+        <div class="crumb">Workspace / <span id="crumbPage">Sales</span></div>
+        <h1 class="page-title" id="pageTitle">Sales & Admissions Center</h1>
+      </div>
+      <div class="top-actions">
+        <div class="branch-badge"><i>⌖</i> Setiabudi</div>
+        <button class="icon-btn" onclick="notify('Notifications: 3 trial schedules today.')">🔔<span class="notify-dot"></span></button>
+        <div class="profile-menu-container">
+          <div class="profile-btn">
+            <div class="avatar-mini">AR</div>
+            <span class="user-name">Alexandra</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SALES PAGE VIEW -->
+    <div class="page-view active-view" id="view-Sales">
+      <div style="display:flex; align-items:center; justify-content:space-between; background:#fff; padding:18px 24px; border-radius:24px; box-shadow:var(--shadow); margin-bottom:22px; flex-wrap:wrap; gap:16px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:40px; height:40px; border-radius:14px; background:var(--primary-soft); color:var(--primary); display:grid; place-items:center; font-size:18px;">🎯</div>
+          <div>
+            <div style="font-size:18px; font-weight:850; color:var(--dark);" id="statTotalTrials">3</div>
+            <div style="font-size:11px; font-weight:700; color:var(--muted);">Trial Sessions</div>
+          </div>
+        </div>
+        <div style="width:1px; height:30px; background:#E5E7EB;"></div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:40px; height:40px; border-radius:14px; background:var(--green-soft); color:var(--green); display:grid; place-items:center; font-size:18px;">📝</div>
+          <div>
+            <div style="font-size:18px; font-weight:850; color:var(--dark);" id="statTotalEnrolls">2</div>
+            <div style="font-size:11px; font-weight:700; color:var(--muted);">New Enrolments</div>
+          </div>
+        </div>
+        <div style="width:1px; height:30px; background:#E5E7EB;"></div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:40px; height:40px; border-radius:14px; background:var(--rose-soft); color:var(--rose); display:grid; place-items:center; font-size:18px;">⚠️</div>
+          <div>
+            <div style="font-size:18px; font-weight:850; color:var(--rose);" id="statTotalRollovers">2</div>
+            <div style="font-size:11px; font-weight:700; color:var(--muted);">Student Need Rollover</div>
+          </div>
+        </div>
+        <div style="width:1px; height:30px; background:#E5E7EB;"></div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:40px; height:40px; border-radius:14px; background:var(--amber-soft); color:#B45309; display:grid; place-items:center; font-size:18px;">🧾</div>
+          <div>
+            <div style="font-size:18px; font-weight:850; color:var(--dark);" id="statTotalInvoices">3</div>
+            <div style="font-size:11px; font-weight:700; color:var(--muted);">Invoices</div>
+          </div>
+        </div>
+      </div>
+
+      <section class="schedule-controls">
+        <div class="filter-bar">
+          <div class="filter-search">
+            <span>⌕</span>
+            <input type="text" id="salesSearchInput" placeholder="Search student, parent, status, invoice..." oninput="renderSalesView()" />
+          </div>
+          <select class="filter-select" id="salesStatusFilter" onchange="renderSalesView()">
+            <option value="ALL">All Status</option>
+            <option value="Scheduled">Scheduled</option>
+            <option value="Completed">Completed</option>
+            <option value="Enrolled">Enrolled</option>
+            <option value="Not Enrolled">Not Enrolled</option>
+            <option value="Pending Payment">Pending Payment</option>
+            <option value="Success Payment">Success Payment</option>
+            <option value="Rolled Over">Rolled Over</option>
+            <option value="Paid">Paid</option>
+            <option value="Overdue">Overdue</option>
+            <option value="Voided">Voided</option>
+          </select>
+          <button style="background:#F8FAFC; border:1px solid var(--line); padding:9px 16px; border-radius:14px; font-size:12px; font-weight:800; color:var(--dark); display:flex; align-items:center; gap:6px;" onclick="notify('Exporting Sales sheet...')">
+            <span>📥</span> Export Excel
+          </button>
+        </div>
+
+        <div>
+          <button id="salesPrimaryActionBtn" style="background:var(--primary); color:#fff; border:0; padding:11px 20px; border-radius:14px; font-weight:850; font-size:13px; display:flex; align-items:center; gap:8px;" onclick="handleSalesPrimaryAction()">
+            <span>+</span> Schedule New Trial
+          </button>
+        </div>
+      </section>
+
+      <!-- SECTION: TRIAL CLASS -->
+      <div id="salesTrialSection">
+        <div class="students-table-container">
+          <table class="students-table">
+            <thead>
+              <tr>
+                <th>Child Student Profile</th>
+                <th>Parents Consultation</th>
+                <th>Conduct Trial Class</th>
+                <th>Schedule Date</th>
+                <th>Schedule Time</th>
+                <th>Background</th>
+                <th>Notes</th>
+                <th>Feedback</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="trialTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION: ENROLL -->
+      <div id="salesEnrollSection" style="display:none;">
+        <div class="students-table-container">
+          <table class="students-table">
+            <thead>
+              <tr>
+                <th>Student & Parent Name</th>
+                <th>Enrolled Program</th>
+                <th>Purchased Product Package</th>
+                <th>Class Session Assigned</th>
+                <th>Valid Until (6 Mos)</th>
+                <th>Payment Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="enrollTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION: ROLLOVER -->
+      <div id="salesRolloverSection" style="display:none;">
+        <div class="students-table-container">
+          <table class="students-table">
+            <thead>
+              <tr>
+                <th>Student Profile</th>
+                <th>Product Package & Price</th>
+                <th>Program Course</th>
+                <th>Credit Added</th>
+                <th>Class Session Assigned</th>
+                <th>Valid Until (6 Mos)</th>
+                <th>Payment Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="rolloverTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION: INVOICE -->
+      <div id="salesInvoiceSection" style="display:none;">
+        <!-- STATS BANNER UNTUK INVOICE 30 HARI TERAKHIR -->
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-bottom:20px;">
+          <div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:18px; padding:18px 22px; display:flex; align-items:center; gap:16px;">
+            <div style="width:48px; height:48px; border-radius:14px; background:#10B981; color:#fff; display:grid; place-items:center; font-size:22px; flex-shrink:0;">💰</div>
+            <div>
+              <div style="font-size:11px; font-weight:800; color:#047857; text-transform:uppercase; letter-spacing:0.5px;">Total Revenue (Last 30 Days - Paid)</div>
+              <div style="font-size:22px; font-weight:850; color:#065F46; margin-top:2px;" id="inv30DaysRevenue">Rp 0</div>
+              <div style="font-size:11px; font-weight:700; color:#047857; margin-top:2px;" id="inv30DaysPaidCount">0 Paid Invoices</div>
+            </div>
+          </div>
+
+          <div style="background:#FFF1F2; border:1px solid #FECDD3; border-radius:18px; padding:18px 22px; display:flex; align-items:center; gap:16px;">
+            <div style="width:48px; height:48px; border-radius:14px; background:#E11D48; color:#fff; display:grid; place-items:center; font-size:22px; flex-shrink:0;">⏳</div>
+            <div>
+              <div style="font-size:11px; font-weight:800; color:#BE123C; text-transform:uppercase; letter-spacing:0.5px;">Unpaid Revenue (Last 30 Days)</div>
+              <div style="font-size:22px; font-weight:850; color:#9F1239; margin-top:2px;" id="inv30DaysUnpaidAmount">Rp 0</div>
+              <div style="font-size:11px; font-weight:700; color:#BE123C; margin-top:2px;" id="inv30DaysUnpaidCount">0 Unpaid Invoices</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="students-table-container">
+          <table class="students-table">
+            <thead>
+              <tr>
+                <th>Invoice ID</th>
+                <th>Invoice Date</th>
+                <th>Student & Parent</th>
+                <th>Program / Items</th>
+                <th>In Charge</th>
+                <th>Amount</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th>View / Download</th>
+                <th>Update Status</th>
+              </tr>
+            </thead>
+            <tbody id="invoiceTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- STUDENTS PAGE VIEW -->
+    <div class="page-view" id="view-Students">
+      <section class="schedule-controls">
+        <div class="filter-bar">
+          <div class="filter-search">
+            <span>⌕</span>
+            <input type="text" id="studentSearchInput" placeholder="Search student name, ID, or parent..." oninput="renderStudentsTable()" />
+          </div>
+          <select class="filter-select" id="programFilter" onchange="renderStudentsTable()">
+            <option value="ALL">All Programs</option>
+            <option value="Robotic Coder Basic">Robotic Coder Basic</option>
+            <option value="Python PCB3">Python PCB3</option>
+            <option value="Web Dev Advanced">Web Dev Advanced</option>
+            <option value="Scratch PCB1">Scratch PCB1</option>
+          </select>
+        </div>
+        <button style="background:var(--primary); color:#fff; border:0; padding:11px 20px; border-radius:14px; font-weight:850; font-size:13px; display:flex; align-items:center; gap:8px;" onclick="openNewStudentModal()">
+          <span>+</span> Add New Student
+        </button>
+      </section>
+
+      <div class="full-page-card" style="margin-bottom:20px; display:flex; justify-content:space-around; align-items:center; text-align:center;">
+        <div>
+          <div style="font-size:24px; font-weight:850; color:var(--dark);" id="totalStudentsStat">0</div>
+          <div style="font-size:12px; color:var(--muted); font-weight:700;">Active Enrolled Students</div>
+        </div>
+        <div style="width:1px; height:40px; background:#E5E7EB;"></div>
+        <div>
+          <div style="font-size:24px; font-weight:850; color:var(--primary);" id="totalCreditsStat">0</div>
+          <div style="font-size:12px; color:var(--muted); font-weight:700;">Total Active Credits</div>
+        </div>
+      </div>
+
+      <div class="students-table-container">
+        <table class="students-table">
+          <thead>
+            <tr>
+              <th>Student Name & ID</th>
+              <th>Parent Details</th>
+              <th>Enrolled Program</th>
+              <th>Credit Balance</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="studentsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PRODUCTS PAGE VIEW -->
+    <div class="page-view" id="view-Products">
+      <div style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h2 style="font-size:20px; font-weight:850; color:var(--dark); margin:0 0 6px 0;">Product Packages Catalog</h2>
+          <p style="margin:0; font-size:13px; color:var(--muted);">Manage tuition packages, lesson credit bundles, price points, and 6-month validity terms.</p>
+        </div>
+        <button style="background:var(--primary); color:#fff; border:0; padding:11px 20px; border-radius:14px; font-weight:850; font-size:13px;" onclick="notify('Create new product feature coming soon')">+ New Product Package</button>
+      </div>
+
+      <div class="program-cards-grid" id="productGrid"></div>
+    </div>
+
+    <!-- PROGRAM GRID VIEW -->
+    <div class="page-view" id="view-Program">
+      <div style="margin-bottom:20px;">
+        <h2 style="font-size:20px; font-weight:850; color:var(--dark); margin:0 0 6px 0;">Curriculum Tracks & Programs</h2>
+        <p style="margin:0; font-size:13px; color:var(--muted);">Select a learning track to view the level progression, detailed syllabus, and course modules.</p>
+      </div>
+      <div class="program-cards-grid" id="programGrid"></div>
+    </div>
+
+    <!-- GENERIC PLACEHOLDER VIEW -->
+    <div class="page-view" id="view-Generic">
+      <div class="full-page-card" style="text-align:center; padding:60px 20px;">
+        <div style="font-size:48px; margin-bottom:12px;">📊</div>
+        <h2 style="font-size:20px; font-weight:850; color:var(--dark);" id="genericTitle">Module View</h2>
+        <p style="color:var(--muted); font-size:13px; max-width:400px; margin:8px auto 20px;">This module is configured for full management access. Explore related records using the left sidebar menu.</p>
+        <button style="background:var(--primary); color:#fff; border:0; padding:10px 22px; border-radius:12px; font-weight:800; font-size:12px;" onclick="setPage('Sales')">Return to Sales Center</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL: CREATE / AUTOMATED INVOICE -->
+<div class="modal-overlay" id="modalNewInvoice">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Create Invoice from Enrollment / Rollover</h3>
+      <button class="modal-close" onclick="closeModal('modalNewInvoice')">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- SELECT STUDENT FROM ENROLLMENT OR ROLLOVER -->
+      <div class="field-group" style="background:var(--primary-soft); padding:12px; border-radius:14px; border:1px solid rgba(12,140,142,0.2);">
+        <label class="field-label" style="color:var(--primary);">Select Student (Enrollment & Rollover Data)</label>
+        <select class="field-select" id="invSourceSelect" onchange="autoFillInvoiceSource(this.value)">
+          <option value="">-- Choose Student Source --</option>
+          <optgroup label="New Enrollments" id="invEnrollOptGroup"></optgroup>
+          <optgroup label="Rollover Requests" id="invRolloverOptGroup"></optgroup>
+        </select>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Student Name</label>
+          <input type="text" class="field-input" id="invStudent" readonly style="background:#F3F4F6;" placeholder="Auto-filled from selection" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Parent Name</label>
+          <input type="text" class="field-input" id="invParent" readonly style="background:#F3F4F6;" placeholder="Auto-filled from selection" />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Enrolled Program</label>
+          <input type="text" class="field-input" id="invProgram" readonly style="background:#F3F4F6;" placeholder="Auto-filled program" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Purchased Product Package</label>
+          <input type="text" class="field-input" id="invPackage" readonly style="background:#F3F4F6;" placeholder="Auto-filled package" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Assigned Class Session</label>
+        <input type="text" class="field-input" id="invClassSession" readonly style="background:#F3F4F6;" placeholder="Auto-filled" />
+      </div>
+
+      <div style="background:#F9FAFB; border:1px solid #E5E7EB; padding:14px; border-radius:14px; margin-top:4px;">
+        <div style="font-size:11px; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">
+          🧾 Invoice Adjustments & Add-ons
+        </div>
+
+        <!-- DYNAMIC ADDITIONAL ITEMS SECTION (INVOICE ONLY) -->
+        <div style="margin-bottom:14px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+            <label class="field-label" style="margin:0;">Invoice Additional Items</label>
+            <button type="button" style="background:var(--primary); color:#fff; border:0; border-radius:8px; padding:3px 10px; font-weight:800; font-size:12px; display:flex; align-items:center; gap:4px;" onclick="addAdditionalItemRow()">+ Add Item</button>
+          </div>
+          <div id="additionalItemsContainer" style="display:flex; flex-direction:column; gap:8px;">
+            <!-- Rows injected dynamically -->
+          </div>
+        </div>
+
+        <!-- DYNAMIC DISCOUNT / VOUCHER CODES SECTION (INVOICE ONLY) -->
+        <div>
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+            <label class="field-label" style="margin:0;">Invoice Discount / Voucher</label>
+            <button type="button" style="background:var(--primary); color:#fff; border:0; border-radius:8px; padding:3px 10px; font-weight:800; font-size:12px; display:flex; align-items:center; gap:4px;" onclick="addDiscountRow()">+ Add Discount</button>
+          </div>
+          <div id="discountContainer" style="display:flex; flex-direction:column; gap:8px;">
+            <!-- Rows injected dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Created By</label>
+          <select class="field-select" id="invInCharge">
+            <option value="Alexandra (Central Manager)">Alexandra (Central Manager)</option>
+            <option value="Budi (Central Manager)">Budi (Central Manager)</option>
+            <option value="Kevin (Branch Staff)">Kevin (Branch Staff)</option>
+            <option value="Clarissa (Branch Staff)">Clarissa (Branch Staff)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Calculated Total Amount</label>
+          <input type="text" class="field-input" id="invAmount" readonly style="background:#DCFCE7; color:#16A34A; font-weight:850; font-size:14px;" placeholder="Rp 0" />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Invoice Date (Automated)</label>
+          <input type="text" class="field-input" id="invDate" readonly style="background:#F3F4F6; font-weight:700;" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Due Date (Auto 5 Days)</label>
+          <input type="text" class="field-input" id="invDueDate" readonly style="background:#F3F4F6; font-weight:700; color:var(--rose);" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Initial Invoice Status</label>
+        <select class="field-select" id="invStatus">
+          <option value="Overdue">Overdue (Unpaid)</option>
+          <option value="Paid">Paid</option>
+          <option value="Voided">Voided</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button style="background:#F3F4F6; border:0; padding:10px 18px; border-radius:12px; font-weight:750; font-size:12px; color:var(--muted);" onclick="closeModal('modalNewInvoice')">Cancel</button>
+      <button style="background:var(--primary); color:#fff; border:0; padding:10px 18px; border-radius:12px; font-weight:800; font-size:12px;" onclick="saveNewInvoice()">Generate Invoice</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: INVOICE & RECEIPT OFFICIAL DOCUMENT PREVIEW & DOWNLOAD -->
+<div class="modal-overlay" id="modalDocPreview">
+  <div class="modal-card" style="max-width:820px; background:#f8fafc;">
+    <div class="modal-header" style="border-bottom:none; margin-bottom:12px; padding-bottom:0;">
+      <div class="doc-tab-buttons" style="display:flex; gap:8px; background:#e2e8f0; padding:4px; border-radius:12px;">
+        <button id="docTabInvoiceBtn" class="active" style="border:0; padding:8px 18px; border-radius:9px; font-weight:850; font-size:12px; background:#fff; color:var(--teal); box-shadow:0 2px 6px rgba(0,0,0,0.06);" onclick="switchDocTab('invoice')">📄 Official Invoice</button>
+        <button id="docTabReceiptBtn" style="border:0; padding:8px 18px; border-radius:9px; font-weight:850; font-size:12px; background:transparent; color:#64748b;" onclick="switchDocTab('receipt')">🧾 Official Receipt</button>
+      </div>
+      <div class="doc-modal-actions" style="display:flex; gap:8px; align-items:center;">
+        <button style="background:#0C8C8E; color:#fff; border:0; padding:8px 16px; border-radius:10px; font-weight:800; font-size:12px; display:flex; align-items:center; gap:6px;" onclick="printOrDownloadDoc()">
+          <span>📥</span> Download / Print PDF
+        </button>
+        <button class="modal-close" onclick="closeModal('modalDocPreview')">✕</button>
+      </div>
+    </div>
+
+    <!-- DOCUMENT VIEW: INVOICE -->
+    <div id="docInvoiceBody" class="document-paper">
+      <div class="doc-header">
+        <div>
+          <h2 class="doc-type-title">INVOICE</h2>
+          <div class="doc-company-name">Kodecoon Indonesia (Setiabudi)</div>
+          <div class="doc-company-sub">
+            Setiabudi 2 Building, Jl. H. R. Rasuna Said No.Kav. 62 Suite 207A, Setiabudi, Jakarta Selatan 12910<br>
+            Phone: +62 878-5969-8888 | Email: kodecoonacademyindonesia@gmail.com | Website: https://kodecoon.id
+          </div>
+        </div>
+        <table class="doc-meta-table">
+          <tr><td class="doc-meta-label">Invoice No:</td><td class="doc-meta-val" id="docInvNo">K-STB-I26-107</td></tr>
+          <tr><td class="doc-meta-label">Invoice Date:</td><td class="doc-meta-val" id="docInvDate">25 Oct 2026</td></tr>
+          <tr><td class="doc-meta-label">Payment Due:</td><td class="doc-meta-val" id="docInvDue">25 Oct 2026</td></tr>
+          <tr><td class="doc-meta-label">Amount Due:</td><td class="doc-meta-val" style="color:#e11d48;" id="docInvAmountDue">Rp 0.00</td></tr>
+        </table>
+      </div>
+
+      <div class="doc-billto">
+        <div>
+          <div class="doc-billto-title">Bill To</div>
+          <div class="doc-billto-name" id="docInvBillToName">Eleanor Liauw</div>
+          <div class="doc-billto-detail" id="docInvBillToContact">Contact: +62 811-1811-805 | Email: Otanuwidjaja@gmail.com</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="doc-billto-title">In Charge / Staff</div>
+          <div class="doc-billto-name" style="font-size:12px;" id="docInvInCharge">Alexandra (Central Manager)</div>
+        </div>
+      </div>
+
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Item Name & Description</th>
+            <th class="text-right">Qty</th>
+            <th class="text-right">Unit Price</th>
+            <th class="text-right">Amount</th>
+          </tr>
+        </thead>
+        <tbody id="docInvItemsTbody">
+          <tr>
+            <td>
+              <b id="docInvItemTitle">(J116) PREP CLASS | FLL EXPLORE STB 2027</b><br>
+              <small style="color:#64748b;" id="docInvItemMeta">Credits: 14.00 | Valid: 25 Oct 2026 to 24 Apr 2027</small>
+            </td>
+            <td class="text-right">1</td>
+            <td class="text-right" id="docInvUnitPrice">Rp 25,600,000.00</td>
+            <td class="text-right" id="docInvRowTotal">Rp 25,600,000.00</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="doc-summary">
+        <div class="doc-summary-box">
+          <div class="doc-summary-row">
+            <span>Subtotal</span>
+            <span id="docInvSubtotal">Rp 25,600,000.00</span>
+          </div>
+          <div class="doc-summary-row total">
+            <span>Total Amount</span>
+            <span id="docInvTotal">Rp 25,600,000.00</span>
+          </div>
+          <div class="doc-summary-row paid" id="docInvPaidRow">
+            <span id="docInvBankPaymentLabel">Bank payment on 26 Oct 2026:</span>
+            <span id="docInvBankPaymentVal">Rp 25,600,000.00</span>
+          </div>
+          <div class="doc-summary-row" style="font-weight:900; color:#0f172a; margin-top:4px; border-top:1px dashed #cbd5e1; padding-top:6px;">
+            <span>Amount Due</span>
+            <span id="docInvFinalAmountDue">Rp 0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:18px; font-size:11.5px; color:#334155; background:#f1f5f9; padding:12px 16px; border-radius:10px;">
+        <b style="color:#0f172a;">Payment Details:</b><br>
+        Payment can be made via bank transfer to our official account:<br>
+        <b>Bank Account:</b> BCA — <b>194 222 7676</b> (PT Kodecoon Academy Indonesia)
+      </div>
+
+      <div class="doc-policy-box">
+        <div class="doc-policy-title">Absence Policy:</div>
+        • If a student is unable to attend a scheduled or replacement lesson, they are required to inform Kodecoon Academy at least 7 days in advance.<br>
+        • Exceptions will be made for health-related absences, provided a valid medical certificate is submitted.<br>
+        • Failure to notify within the required timeframe will result in the forfeiture of the lesson credit.
+      </div>
+    </div>
+
+    <!-- DOCUMENT VIEW: RECEIPT -->
+    <div id="docReceiptBody" class="document-paper" style="display:none;">
+      <div class="doc-header">
+        <div>
+          <h2 class="doc-type-title" style="color:#16a34a;">RECEIPT</h2>
+          <div class="doc-company-name">Kodecoon Indonesia (Setiabudi)</div>
+          <div class="doc-company-sub">
+            Setiabudi 2 Building, Jl. H. R. Rasuna Said No.Kav. 62 Suite 207A, Setiabudi, Jakarta Selatan 12910<br>
+            Phone: +62 878-5969-8888 | Email: kodecoonacademyindonesia@gmail.com
+          </div>
+        </div>
+        <table class="doc-meta-table">
+          <tr><td class="doc-meta-label">Receipt No:</td><td class="doc-meta-val" id="docRecNo">K-STB-R26-095</td></tr>
+          <tr><td class="doc-meta-label">Payment Date:</td><td class="doc-meta-val" id="docRecDate">26 Oct 2026</td></tr>
+          <tr><td class="doc-meta-label">Payment Method:</td><td class="doc-meta-val" id="docRecMethod">Bank Payment</td></tr>
+          <tr><td class="doc-meta-label">Collected By:</td><td class="doc-meta-val" id="docRecCollectedBy">Nurita</td></tr>
+        </table>
+      </div>
+
+      <div class="doc-billto" style="background:#f0fdf4; border-color:#bbf7d0;">
+        <div>
+          <div class="doc-billto-title" style="color:#15803d;">Student & Customer</div>
+          <div class="doc-billto-name" id="docRecStudentName">Eleanor Liauw</div>
+          <div class="doc-billto-detail" id="docRecInvoiceRef">Associated Invoice: #K-STB-I26-107</div>
+        </div>
+        <div style="text-align:right;">
+          <span class="pill pill-green" style="font-size:12px; padding:6px 14px;">✓ FULLY PAID</span>
+        </div>
+      </div>
+
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Invoice Ref</th>
+            <th>Student</th>
+            <th class="text-right">Qty</th>
+            <th class="text-right">Unit Price</th>
+            <th class="text-right">Amount</th>
+          </tr>
+        </thead>
+        <tbody id="docRecItemsTbody">
+          <tr>
+            <td><b id="docRecInvRefCode">Invoice #K-STB-I26-107</b></td>
+            <td id="docRecStudentTd">Eleanor Liauw</td>
+            <td class="text-right">1</td>
+            <td class="text-right" id="docRecUnitPrice">Rp 25,600,000.00</td>
+            <td class="text-right" id="docRecRowTotal">Rp 25,600,000.00</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="doc-summary">
+        <div class="doc-summary-box">
+          <div class="doc-summary-row">
+            <span>Total Amount</span>
+            <span id="docRecTotal">Rp 25,600,000.00</span>
+          </div>
+          <div class="doc-summary-row total" style="color:#16a34a;">
+            <span>Amount Paid</span>
+            <span id="docRecAmountPaid">Rp 25,600,000.00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="doc-policy-box">
+        <div class="doc-policy-title">Absence Policy:</div>
+        • If a student is unable to attend a scheduled or replacement lesson, they are required to inform Kodecoon Academy at least 7 days in advance.<br>
+        • Exceptions will be made for health-related absences, provided a valid medical certificate is submitted.<br>
+        • Failure to notify within the required timeframe will result in the forfeiture of the lesson credit.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL: SCHEDULE NEW TRIAL -->
+<div class="modal-overlay" id="modalNewTrial">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Schedule New Trial Class</h3>
+      <button class="modal-close" onclick="closeModal('modalNewTrial')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Student Name</label>
+          <input type="text" class="field-input" id="trialStudentName" placeholder="e.g. Leo Vance" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Student Age</label>
+          <input type="text" class="field-input" id="trialStudentAge" placeholder="e.g. 10 yrs" />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Parent Name</label>
+          <input type="text" class="field-input" id="trialParentName" placeholder="e.g. Sarah Vance" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Phone / WhatsApp</label>
+          <input type="text" class="field-input" id="trialParentPhone" placeholder="+62 812-xxxx-xxxx" />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Trial Program</label>
+          <select class="field-select" id="trialProgram">
+            <option value="Robotic Coder Basic">Robotic Coder Basic</option>
+            <option value="Python PCB3">Python PCB3</option>
+            <option value="Scratch PCB1">Scratch PCB1</option>
+            <option value="Web Dev Advanced">Web Dev Advanced</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Parents Consultant</label>
+          <select class="field-select" id="trialConsultant">
+            <option value="Alexandra">Alexandra</option>
+            <option value="Budi">Budi</option>
+            <option value="Kevin">Kevin</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Conduct Instructor</label>
+          <select class="field-select" id="trialInstructor">
+            <option value="Kevin">Kevin</option>
+            <option value="Alexandra">Alexandra</option>
+            <option value="Clarissa">Clarissa</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Schedule Date</label>
+          <input type="text" class="field-input" id="trialDate" placeholder="e.g. 30 Oct 2026" />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Schedule Time</label>
+          <input type="text" class="field-input" id="trialTime" placeholder="e.g. 15:30 WIB" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Background / Experience</label>
+          <input type="text" class="field-input" id="trialBackground" placeholder="e.g. Basic Scratch, No Coding Exp" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Notes</label>
+        <textarea class="field-textarea" id="trialNotes" rows="2" placeholder="e.g. Likes LEGO, needs special attention"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button style="background:#F3F4F6; border:0; padding:10px 18px; border-radius:12px; font-weight:750; font-size:12px; color:var(--muted);" onclick="closeModal('modalNewTrial')">Cancel</button>
+      <button style="background:var(--primary); color:#fff; border:0; padding:10px 18px; border-radius:12px; font-weight:800; font-size:12px;" onclick="saveNewTrial()">Schedule Trial</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Notification message</div>
+
+<script>
+  let currentActivePage = 'Sales';
+  let activeSalesTab = 'trial';
+  let selectedBasePrice = 0;
+
+  const mockProducts = [
+    { id: '24_lesson', name: '24 Lesson Type Based Coding', credits: 24, price: 'Rp 4,800,000', priceNum: 4800000 },
+    { id: '12_lesson', name: '12 Lesson Type Based Coding', credits: 12, price: 'Rp 2,500,000', priceNum: 2500000 },
+    { id: '48_lesson', name: '48 Lesson Master Track Package', credits: 48, price: 'Rp 8,900,000', priceNum: 8900000 },
+    { id: 'trial_pack', name: 'Single Trial Class Access', credits: 1, price: 'Rp 150,000', priceNum: 150000 }
+  ];
+
+  const mockSalesData = {
+    trial: [
+      { id: 'T-101', student: 'Leo Vance', age: '10 yrs', parent: 'Sarah Vance', phone: '+62 812-9988-123', consultant: 'Alexandra', instructor: 'Kevin', program: 'Robotic Coder Basic', date: '29 Oct 2026', time: '15:30 WIB', background: 'Basic Scratch', notes: 'Robotics fan', feedback: 'Enthusiastic', status: 'Scheduled' }
+    ],
+    enroll: [
+      { id: 'E-201', student: 'Ethan Ray', parent: 'Diana Ray', email: 'diana.ray@yahoo.com', program: 'Robotic Coder Basic', package: '24 Lesson Type Based Coding', rawPrice: 4800000, session: '[ROB-101] Saturday 10:00 - 11:30 WIB', date: '27 Oct 2026', validUntil: '27 Apr 2027', status: 'Success Payment' },
+      { id: 'E-202', student: 'Chloe Bennett', parent: 'Mark Bennett', email: 'm.bennett@yahoo.com', program: 'Python PCB3 Track', package: '12 Lesson Type Based Coding', rawPrice: 2500000, session: '[PYT-202] Wednesday 15:30 - 17:00 WIB', date: '25 Oct 2026', validUntil: '25 Apr 2027', status: 'Pending Payment' }
+    ],
+    rollover: [
+      { id: 'R-301', student: 'Marcus Aurel', parent: 'Julian Aurel', product: '24 Lesson Type Based Coding', rawPrice: 4800000, course: 'Scratch PCB1', creditsAdded: 24, session: '[SCR-102] Sunday 09:00 - 10:30 WIB', dateAdded: '28 Oct 2026', validUntil: '28 Apr 2027', status: 'Success Payment' }
+    ],
+    invoice: [
+      { id: 'K-STB-I26-107', invDate: '25 Oct 2026', student: 'Eleanor Liauw', parent: 'Eleanor Liauw', phone: '811-1811-805', email: 'Otanuwidjaja@gmail.com', program: '(J116) PREP CLASS | FLL EXPLORE STB 2027 (Andhini)', credits: '14.00', term: '25 Oct 2026 to 24 Apr 2027', inCharge: 'Nurita', amount: 'Rp 25,600,000.00', rawAmount: 25600000, dueDate: '25 Oct 2026', status: 'Paid', receiptNo: 'K-STB-R26-095', paymentDate: '26 Oct 2026' },
+      { id: 'INV-2026-001', invDate: '27 Oct 2026', student: 'Ethan Ray', parent: 'Diana Ray', phone: '+62 812-9922-111', email: 'diana.ray@yahoo.com', program: 'Robotic Coder Basic (24 Lesson)', credits: '24.00', term: '27 Oct 2026 to 27 Apr 2027', inCharge: 'Alexandra (Central Manager)', amount: 'Rp 4,800,000', rawAmount: 4800000, dueDate: '01 Nov 2026', status: 'Paid', receiptNo: 'K-STB-R26-096', paymentDate: '28 Oct 2026' },
+      { id: 'INV-2026-002', invDate: '25 Oct 2026', student: 'Chloe Bennett', parent: 'Mark Bennett', phone: '+62 811-8899-001', email: 'm.bennett@yahoo.com', program: 'Python PCB3 (12 Lesson)', credits: '12.00', term: '25 Oct 2026 to 25 Apr 2027', inCharge: 'Kevin (Branch Staff)', amount: 'Rp 2,500,000', rawAmount: 2500000, dueDate: '30 Oct 2026', status: 'Overdue', receiptNo: null, paymentDate: null }
+    ]
+  };
+
+  const mockStudents = [
+    { id: 'S-01', name: 'Alexander Wright', parent: 'Elena Wright', email: 'elena.w@gmail.com', phone: '+62 812-3344-556', program: 'Robotic Coder Basic', credits: 24, status: 'Active' },
+    { id: 'S-02', name: 'Chloe Bennett', parent: 'Mark Bennett', email: 'm.bennett@yahoo.com', phone: '+62 811-8899-001', program: 'Python PCB3', credits: 2, status: 'Low Credits' }
+  ];
+
+  function getFormattedDate(d) {
+    const today = d || new Date();
+    const day = String(today.getDate()).padStart(2, '0');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${day} ${months[today.getMonth()]} ${today.getFullYear()}`;
+  }
+
+  function getDueDate5Days(startDateStr) {
+    const d = startDateStr ? new Date(startDateStr) : new Date();
+    d.setDate(d.getDate() + 5);
+    return getFormattedDate(d);
+  }
+
+  function setPage(pageName) {
+    currentActivePage = pageName;
+    document.getElementById('crumbPage').innerText = pageName;
+    
+    document.querySelectorAll('#mainNav button').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-page') === pageName);
+    });
+
+    document.querySelectorAll('.page-view').forEach(view => view.classList.remove('active-view'));
+
+    if (pageName === 'Sales') {
+      document.getElementById('pageTitle').innerText = 'Sales & Admissions Center';
+      document.getElementById('view-Sales').classList.add('active-view');
+      renderSalesView();
+    } else if (pageName === 'Students') {
+      document.getElementById('pageTitle').innerText = 'Student Directory';
+      document.getElementById('view-Students').classList.add('active-view');
+      renderStudentsTable();
+    } else {
+      document.getElementById('pageTitle').innerText = pageName;
+      document.getElementById('genericTitle').innerText = pageName + ' Center';
+      document.getElementById('view-Generic').classList.add('active-view');
+    }
+  }
+
+  function toggleSidebar() { document.getElementById('app').classList.toggle('sidebar-collapsed'); }
+  function toggleSalesSubmenu(e) { e.stopPropagation(); setPage('Sales'); document.getElementById('salesMenuGroup').classList.toggle('open'); }
+  function selectSalesChildMenu(tab, e) { if (e) e.stopPropagation(); setPage('Sales'); switchSalesSubTab(tab); }
+
+  function switchSalesSubTab(tab) {
+    activeSalesTab = tab;
+    document.querySelectorAll('#salesSubMenu button').forEach(b => b.classList.toggle('active', b.getAttribute('data-salestab') === tab));
+
+    document.getElementById('salesTrialSection').style.display = tab === 'trial' ? 'block' : 'none';
+    document.getElementById('salesEnrollSection').style.display = tab === 'enroll' ? 'block' : 'none';
+    document.getElementById('salesRolloverSection').style.display = tab === 'rollover' ? 'block' : 'none';
+    document.getElementById('salesInvoiceSection').style.display = tab === 'invoice' ? 'block' : 'none';
+
+    const btn = document.getElementById('salesPrimaryActionBtn');
+    if (tab === 'trial') btn.innerHTML = '<span>+</span> Schedule New Trial';
+    else if (tab === 'enroll') btn.innerHTML = '<span>+</span> Enroll New Student';
+    else if (tab === 'rollover') btn.innerHTML = '<span>🔄</span> Process Rollover';
+    else btn.innerHTML = '<span>+</span> Create Invoice';
+
+    renderSalesView();
+  }
+
+  function renderSalesView() {
+    const search = (document.getElementById('salesSearchInput')?.value || '').toLowerCase();
+    const statusFilter = document.getElementById('salesStatusFilter')?.value || 'ALL';
+
+    document.getElementById('statTotalTrials').innerText = mockSalesData.trial.length;
+    document.getElementById('statTotalEnrolls').innerText = mockSalesData.enroll.length;
+    document.getElementById('statTotalRollovers').innerText = mockSalesData.rollover.length;
+    document.getElementById('statTotalInvoices').innerText = mockSalesData.invoice.length;
+
+    if (activeSalesTab === 'trial') {
+      const tbody = document.getElementById('trialTableBody');
+      tbody.innerHTML = mockSalesData.trial.map(item => `
+        <tr>
+          <td>
+            <div class="student-profile-badge">
+              <div class="student-avatar">${item.student.slice(0, 2).toUpperCase()}</div>
+              <div><a class="student-name-link">${item.student}</a><div class="student-subinfo">${item.age}</div></div>
+            </div>
+          </td>
+          <td><b>${item.parent}</b><br><small>${item.phone}</small></td>
+          <td><span class="pill pill-teal">${item.program}</span></td>
+          <td>${item.date}</td>
+          <td>${item.time}</td>
+          <td>${item.background}</td>
+          <td>${item.notes}</td>
+          <td>${item.feedback}</td>
+          <td><span class="pill pill-amber">${item.status}</span></td>
+          <td><button style="background:var(--primary-soft); color:var(--primary); border:0; border-radius:8px; padding:6px 12px; font-weight:800; font-size:11px;" onclick="notify('Viewing details')">Detail</button></td>
+        </tr>
+      `).join('');
+    } else if (activeSalesTab === 'enroll') {
+      const tbody = document.getElementById('enrollTableBody');
+      tbody.innerHTML = mockSalesData.enroll.map(item => `
+        <tr>
+          <td><b>${item.student}</b><br><small>Parent: ${item.parent}</small></td>
+          <td><span class="pill pill-teal">${item.program}</span></td>
+          <td><span class="pill pill-amber">${item.package}</span></td>
+          <td>${item.session}</td>
+          <td style="color:var(--rose); font-weight:800;">${item.validUntil}</td>
+          <td><span class="pill pill-green">${item.status}</span></td>
+          <td><button style="background:transparent; border:1px solid #E5E7EB; border-radius:8px; padding:4px 8px; font-weight:700; font-size:11px;" onclick="openInvoiceModalWithData('enroll', '${item.id}')">Create Invoice ➔</button></td>
+        </tr>
+      `).join('');
+    } else if (activeSalesTab === 'rollover') {
+      const tbody = document.getElementById('rolloverTableBody');
+      tbody.innerHTML = mockSalesData.rollover.map(item => `
+        <tr>
+          <td><b>${item.student}</b></td>
+          <td><span class="pill pill-amber">${item.product}</span></td>
+          <td><span class="pill pill-teal">${item.course}</span></td>
+          <td><b>+${item.creditsAdded} Credits</b></td>
+          <td>${item.session}</td>
+          <td style="color:var(--rose); font-weight:800;">${item.validUntil}</td>
+          <td><span class="pill pill-green">${item.status}</span></td>
+          <td><button style="background:var(--primary-soft); color:var(--primary); border:0; border-radius:8px; padding:5px 12px; font-weight:800; font-size:11px;" onclick="openInvoiceModalWithData('rollover', '${item.id}')">Create Invoice ➔</button></td>
+        </tr>
+      `).join('');
+    } else if (activeSalesTab === 'invoice') {
+      // CALCULATE 30 DAYS METRICS FOR INVOICES
+      const now = new Date();
+      const thirtyDaysAgo = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
+
+      let paid30DaysSum = 0;
+      let paid30DaysCount = 0;
+      let unpaid30DaysSum = 0;
+      let unpaid30DaysCount = 0;
+
+      mockSalesData.invoice.forEach(inv => {
+        const invDateObj = new Date(inv.invDate);
+        const isWithin30Days = isNaN(invDateObj.getTime()) || invDateObj >= thirtyDaysAgo;
+
+        const rawAmount = parseInt(inv.amount.replace(/[^0-9]/g, '')) || 0;
+
+        if (isWithin30Days) {
+          if (inv.status === 'Paid') {
+            paid30DaysSum += rawAmount;
+            paid30DaysCount++;
+          } else if (inv.status === 'Overdue' || inv.status === 'Pending Payment') {
+            unpaid30DaysSum += rawAmount;
+            unpaid30DaysCount++;
+          }
+        }
+      });
+
+      const revenueEl = document.getElementById('inv30DaysRevenue');
+      const paidCountEl = document.getElementById('inv30DaysPaidCount');
+      const unpaidAmountEl = document.getElementById('inv30DaysUnpaidAmount');
+      const unpaidCountEl = document.getElementById('inv30DaysUnpaidCount');
+
+      if (revenueEl) revenueEl.innerText = 'Rp ' + paid30DaysSum.toLocaleString('id-ID');
+      if (paidCountEl) paidCountEl.innerText = `${paid30DaysCount} Paid Invoices`;
+      if (unpaidAmountEl) unpaidAmountEl.innerText = 'Rp ' + unpaid30DaysSum.toLocaleString('id-ID');
+      if (unpaidCountEl) unpaidCountEl.innerText = `${unpaid30DaysCount} Unpaid Invoices`;
+
+      const tbody = document.getElementById('invoiceTableBody');
+      const filtered = mockSalesData.invoice.filter(item => {
+        const matchesSearch = item.id.toLowerCase().includes(search) || item.student.toLowerCase().includes(search) || item.parent.toLowerCase().includes(search);
+        const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
+        return matchesSearch && matchesStatus;
+      });
+
+      tbody.innerHTML = filtered.map(item => `
+        <tr>
+          <td style="font-weight:800; color:var(--primary);">${item.id}</td>
+          <td style="font-weight:700;">${item.invDate || getFormattedDate()}</td>
+          <td><b>${item.student}</b><br><small>Parent: ${item.parent}</small></td>
+          <td style="font-weight:700;">${item.program}</td>
+          <td><span class="pill pill-blue">${item.inCharge || 'Staff'}</span></td>
+          <td style="font-weight:850; color:var(--dark);">${item.amount}</td>
+          <td style="font-weight:700; color:var(--rose);">${item.dueDate}</td>
+          <td>
+            <span class="pill ${item.status === 'Paid' ? 'pill-green' : item.status === 'Voided' ? 'pill-gray' : 'pill-rose'}">${item.status}</span>
+          </td>
+          <td>
+            <button style="background:var(--primary-soft); color:var(--primary); border:0; padding:6px 12px; border-radius:8px; font-weight:800; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px;" onclick="viewDocumentModal('${item.id}', '${item.status === 'Paid' ? 'receipt' : 'invoice'}')">
+              📄 Preview ${item.status === 'Paid' ? '& Receipt' : ''}
+            </button>
+          </td>
+          <td>
+            <select style="font-size:11px; padding:4px 6px; border-radius:8px; border:1px solid #E5E7EB; font-weight:700;" onchange="updateInvoiceStatus('${item.id}', this.value)">
+              <option value="" disabled selected>Update Status</option>
+              <option value="Paid">Mark Paid</option>
+              <option value="Overdue">Mark Overdue</option>
+              <option value="Voided">Mark Voided</option>
+            </select>
+          </td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  /* DOCUMENT VIEW (INVOICE & RECEIPT) LOGIC */
+  let currentDocInvoiceObj = null;
+
+  function viewDocumentModal(invoiceId, defaultTab) {
+    const inv = mockSalesData.invoice.find(i => i.id === invoiceId);
+    if (!inv) {
+      notify('Invoice record not found!');
+      return;
+    }
+
+    currentDocInvoiceObj = inv;
+
+    // Populate Invoice Preview
+    document.getElementById('docInvNo').innerText = inv.id;
+    document.getElementById('docInvDate').innerText = inv.invDate || '25 Oct 2026';
+    document.getElementById('docInvDue').innerText = inv.dueDate || '25 Oct 2026';
+    document.getElementById('docInvAmountDue').innerText = inv.status === 'Paid' ? 'Rp 0.00' : inv.amount;
+    document.getElementById('docInvBillToName').innerText = inv.parent || inv.student;
+    document.getElementById('docInvBillToContact').innerText = `Contact: ${inv.phone || '+62 812-3456-789'} | Email: ${inv.email || 'parent@gmail.com'}`;
+    document.getElementById('docInvInCharge').innerText = inv.inCharge || 'Nurita';
+
+    document.getElementById('docInvItemTitle').innerText = inv.program;
+    document.getElementById('docInvItemMeta').innerText = `Credits: ${inv.credits || '12.00'} | Term: ${inv.term || '25 Oct 2026 to 24 Apr 2027'}`;
+    document.getElementById('docInvUnitPrice').innerText = inv.amount;
+    document.getElementById('docInvRowTotal').innerText = inv.amount;
+
+    document.getElementById('docInvSubtotal').innerText = inv.amount;
+    document.getElementById('docInvTotal').innerText = inv.amount;
+
+    const paidRow = document.getElementById('docInvPaidRow');
+    if (inv.status === 'Paid') {
+      paidRow.style.display = 'flex';
+      document.getElementById('docInvBankPaymentLabel').innerText = `Bank payment on ${inv.paymentDate || inv.invDate}:`;
+      document.getElementById('docInvBankPaymentVal').innerText = inv.amount;
+      document.getElementById('docInvFinalAmountDue').innerText = 'Rp 0.00';
+    } else {
+      paidRow.style.display = 'none';
+      document.getElementById('docInvFinalAmountDue').innerText = inv.amount;
+    }
+
+    // Populate Receipt Preview
+    document.getElementById('docRecNo').innerText = inv.receiptNo || ('K-STB-R26-' + Math.floor(100 + Math.random() * 900));
+    document.getElementById('docRecDate').innerText = inv.paymentDate || inv.invDate;
+    document.getElementById('docRecCollectedBy').innerText = inv.inCharge || 'Nurita';
+    document.getElementById('docRecStudentName').innerText = inv.student;
+    document.getElementById('docRecInvoiceRef').innerText = `Associated Invoice: #${inv.id}`;
+    document.getElementById('docRecInvRefCode').innerText = `Invoice #${inv.id}`;
+    document.getElementById('docRecStudentTd').innerText = inv.student;
+    document.getElementById('docRecUnitPrice').innerText = inv.amount;
+    document.getElementById('docRecRowTotal').innerText = inv.amount;
+    document.getElementById('docRecTotal').innerText = inv.amount;
+    document.getElementById('docRecAmountPaid').innerText = inv.status === 'Paid' ? inv.amount : 'Rp 0.00';
+
+    switchDocTab(defaultTab || 'invoice');
+    openModal('modalDocPreview');
+  }
+
+  function switchDocTab(type) {
+    const invBtn = document.getElementById('docTabInvoiceBtn');
+    const recBtn = document.getElementById('docTabReceiptBtn');
+    const invBody = document.getElementById('docInvoiceBody');
+    const recBody = document.getElementById('docReceiptBody');
+
+    if (type === 'invoice') {
+      invBtn.style.background = '#fff';
+      invBtn.style.color = '#0C8C8E';
+      invBtn.style.boxShadow = '0 2px 6px rgba(0,0,0,0.06)';
+      recBtn.style.background = 'transparent';
+      recBtn.style.color = '#64748b';
+      recBtn.style.boxShadow = 'none';
+
+      invBody.style.display = 'block';
+      recBody.style.display = 'none';
+    } else {
+      recBtn.style.background = '#fff';
+      recBtn.style.color = '#16a34a';
+      recBtn.style.boxShadow = '0 2px 6px rgba(0,0,0,0.06)';
+      invBtn.style.background = 'transparent';
+      invBtn.style.color = '#64748b';
+      invBtn.style.boxShadow = 'none';
+
+      recBody.style.display = 'block';
+      invBody.style.display = 'none';
+    }
+  }
+
+  function printOrDownloadDoc() {
+    window.print();
+  }
+
+  /* AUTOMATED INVOICE GENERATION LOGIC WITH DYNAMIC ITEMS & DISCOUNTS */
+  function openInvoiceModalWithData(sourceType, id) {
+    resetDynamicInvoiceFields();
+    populateInvoiceSourceDropdown();
+    const selectEl = document.getElementById('invSourceSelect');
+    if (selectEl) {
+      selectEl.value = `${sourceType}_${id}`;
+      autoFillInvoiceSource(selectEl.value);
+    }
+    openModal('modalNewInvoice');
+  }
+
+  function resetDynamicInvoiceFields() {
+    document.getElementById('additionalItemsContainer').innerHTML = '';
+    document.getElementById('discountContainer').innerHTML = '';
+    addAdditionalItemRow();
+    addDiscountRow();
+  }
+
+  function addAdditionalItemRow() {
+    const container = document.getElementById('additionalItemsContainer');
+    const rowId = 'add_item_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5);
+    const div = document.createElement('div');
+    div.id = rowId;
+    div.style.display = 'flex';
+    div.style.gap = '8px';
+    div.style.alignItems = 'center';
+
+    div.innerHTML = `
+      <select class="field-select inv-add-item-select" style="flex:1;" onchange="calculateInvoiceTotal()">
+        <option value="none">None</option>
+        <option value="deposit">Student Deposit (Rp 500,000)</option>
+        <option value="book">Curriculum Kit & Book (Rp 250,000)</option>
+        <option value="uniform">Kodecoon T-Shirt & Badge (Rp 150,000)</option>
+      </select>
+      <button type="button" style="background:#FFE4E6; color:#BE123C; border:0; border-radius:10px; width:34px; height:34px; font-weight:800; font-size:14px; flex-shrink:0; cursor:pointer;" onclick="removeDynamicRow('${rowId}')">✕</button>
+    `;
+    container.appendChild(div);
+  }
+
+  function addDiscountRow() {
+    const container = document.getElementById('discountContainer');
+    const rowId = 'disc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5);
+    const div = document.createElement('div');
+    div.id = rowId;
+    div.style.display = 'flex';
+    div.style.gap = '8px';
+    div.style.alignItems = 'center';
+
+    div.innerHTML = `
+      <select class="field-select inv-discount-select" style="flex:1;" onchange="calculateInvoiceTotal()">
+        <option value="none">No Discount</option>
+        <option value="early_bird">Early Bird Discount (- Rp 200,000)</option>
+        <option value="sibling">Sibling Discount (- Rp 300,000)</option>
+        <option value="voucher_10">Voucher 10% Off</option>
+      </select>
+      <button type="button" style="background:#FFE4E6; color:#BE123C; border:0; border-radius:10px; width:34px; height:34px; font-weight:800; font-size:14px; flex-shrink:0; cursor:pointer;" onclick="removeDynamicRow('${rowId}')">✕</button>
+    `;
+    container.appendChild(div);
+  }
+
+  function removeDynamicRow(rowId) {
+    const el = document.getElementById(rowId);
+    if (el) el.remove();
+    calculateInvoiceTotal();
+  }
+
+  function populateInvoiceSourceDropdown() {
+    const enrollGroup = document.getElementById('invEnrollOptGroup');
+    const rolloverGroup = document.getElementById('invRolloverOptGroup');
+    
+    document.getElementById('invDate').value = getFormattedDate();
+    document.getElementById('invDueDate').value = getDueDate5Days();
+
+    if (enrollGroup) {
+      enrollGroup.innerHTML = mockSalesData.enroll.map(e => 
+        `<option value="enroll_${e.id}">Enrollment: ${e.student} (${e.program})</option>`
+      ).join('');
+    }
+    if (rolloverGroup) {
+      rolloverGroup.innerHTML = mockSalesData.rollover.map(r => 
+        `<option value="rollover_${r.id}">Rollover: ${r.student} (${r.product})</option>`
+      ).join('');
+    }
+  }
+
+  function autoFillInvoiceSource(val) {
+    if (!val) return;
+
+    let student = '', parent = '', program = '', packageVal = '', session = '', price = 0;
+
+    if (val.startsWith('enroll_')) {
+      const id = val.replace('enroll_', '');
+      const e = mockSalesData.enroll.find(item => item.id === id);
+      if (e) {
+        student = e.student;
+        parent = e.parent;
+        program = e.program;
+        packageVal = e.package;
+        session = e.session;
+        price = e.rawPrice || 4800000;
+      }
+    } else if (val.startsWith('rollover_')) {
+      const id = val.replace('rollover_', '');
+      const r = mockSalesData.rollover.find(item => item.id === id);
+      if (r) {
+        student = r.student;
+        parent = r.parent || 'Parent of ' + r.student;
+        program = r.course;
+        packageVal = r.product;
+        session = r.session;
+        price = r.rawPrice || 4800000;
+      }
+    }
+
+    document.getElementById('invStudent').value = student;
+    document.getElementById('invParent').value = parent;
+    document.getElementById('invProgram').value = program;
+    document.getElementById('invPackage').value = packageVal;
+    document.getElementById('invClassSession').value = session;
+    selectedBasePrice = price;
+
+    calculateInvoiceTotal();
+  }
+
+  function calculateInvoiceTotal() {
+    let total = selectedBasePrice;
+
+    // Additional Items calculation
+    const itemSelects = document.querySelectorAll('.inv-add-item-select');
+    itemSelects.forEach(select => {
+      const val = select.value;
+      if (val === 'deposit') total += 500000;
+      else if (val === 'book') total += 250000;
+      else if (val === 'uniform') total += 150000;
+    });
+
+    // Discount calculation
+    const discountSelects = document.querySelectorAll('.inv-discount-select');
+    discountSelects.forEach(select => {
+      const val = select.value;
+      if (val === 'early_bird') total -= 200000;
+      else if (val === 'sibling') total -= 300000;
+      else if (val === 'voucher_10') total = Math.round(total * 0.9);
+    });
+
+    if (total < 0) total = 0;
+
+    document.getElementById('invAmount').value = 'Rp ' + total.toLocaleString('id-ID');
+  }
+
+  function saveNewInvoice() {
+    const student = document.getElementById('invStudent').value;
+    const parent = document.getElementById('invParent').value;
+    const program = document.getElementById('invProgram').value;
+    const packageVal = document.getElementById('invPackage').value;
+    const amount = document.getElementById('invAmount').value;
+    const inCharge = document.getElementById('invInCharge').value;
+    const invDate = document.getElementById('invDate').value;
+    const dueDate = document.getElementById('invDueDate').value;
+    const status = document.getElementById('invStatus').value;
+
+    if (!student) {
+      notify('Please select a student from Enrollment or Rollover');
+      return;
+    }
+
+    mockSalesData.invoice.unshift({
+      id: 'INV-2026-' + Math.floor(100 + Math.random() * 900),
+      invDate: invDate,
+      student: student,
+      parent: parent,
+      program: `${program} (${packageVal})`,
+      inCharge: inCharge,
+      amount: amount,
+      dueDate: dueDate,
+      status: status
+    });
+
+    closeModal('modalNewInvoice');
+    notify(`Invoice generated successfully! Due date: ${dueDate}`);
+    switchSalesSubTab('invoice');
+  }
+
+  function updateInvoiceStatus(id, newStatus) {
+    const inv = mockSalesData.invoice.find(i => i.id === id);
+    if (inv) {
+      inv.status = newStatus;
+      notify(`Invoice ${id} status updated to ${newStatus}`);
+      renderSalesView();
+    }
+  }
+
+  function handleSalesPrimaryAction() {
+    if (activeSalesTab === 'trial') {
+      openModal('modalNewTrial');
+    } else if (activeSalesTab === 'enroll') {
+      notify('Enroll New Student form opened.');
+    } else if (activeSalesTab === 'rollover') {
+      notify('Process Rollover form opened.');
+    } else if (activeSalesTab === 'invoice') {
+      resetDynamicInvoiceFields();
+      populateInvoiceSourceDropdown();
+      openModal('modalNewInvoice');
+    }
+  }
+
+  function saveNewTrial() {
+    const student = document.getElementById('trialStudentName').value;
+    const age = document.getElementById('trialStudentAge').value || '8 yrs';
+    const parent = document.getElementById('trialParentName').value;
+    const phone = document.getElementById('trialParentPhone').value || '-';
+    const program = document.getElementById('trialProgram').value;
+    const consultant = document.getElementById('trialConsultant').value;
+    const instructor = document.getElementById('trialInstructor').value;
+    const date = document.getElementById('trialDate').value || getFormattedDate();
+    const time = document.getElementById('trialTime').value || '14:00 WIB';
+    const background = document.getElementById('trialBackground').value || 'Beginner';
+    const notes = document.getElementById('trialNotes').value || '-';
+
+    if (!student || !parent) {
+      notify('Please fill in Student Name and Parent Name.');
+      return;
+    }
+
+    mockSalesData.trial.unshift({
+      id: 'T-' + Math.floor(100 + Math.random() * 900),
+      student: student,
+      age: age,
+      parent: parent,
+      phone: phone,
+      consultant: consultant,
+      instructor: instructor,
+      program: program,
+      date: date,
+      time: time,
+      background: background,
+      notes: notes,
+      feedback: 'Pending Session',
+      status: 'Scheduled'
+    });
+
+    closeModal('modalNewTrial');
+    notify(`New Trial Class scheduled for ${student}!`);
+    renderSalesView();
+  }
+
+  function openModal(modalId) { document.getElementById(modalId)?.classList.add('show'); }
+  function closeModal(modalId) { document.getElementById(modalId)?.classList.remove('show'); }
+  function notify(msg) {
+    const toast = document.getElementById('toast');
+    toast.innerText = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+
+  // Initialize
+  window.onload = function() {
+    renderSalesView();
+  };
+</script>

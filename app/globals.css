@@ -1,26 +1,211 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f3f4f6;
+  --foreground: #133242;
+  --card: #ffffff;
+  --card-foreground: #133242;
+  --popover: #ffffff;
+  --popover-foreground: #133242;
+  
+  /* Primary (#0C8C8E) */
+  --primary: #0c8c8e;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e2f4f4;
+  
+  --secondary: #f8fafc;
+  
+  /* Secondary / Ink (#133242) */
+  --secondary-foreground: #133242;
+  --muted: #f4f7f8;
+  --muted-foreground: #64748b;
+  
+  /* Accent dari primary soft */
+  --accent: #e2f4f4;
+  --accent-foreground: #096869;
+  
+  --destructive: #e11d48;
+  --destructive-foreground: #ffffff;
+  --border: #e2ebef;
+  --input: #e2ebef;
+  --ring: #0c8c8e;
+  
+  /* Ink Palette berbasis #133242 */
+  --ink: #133242;
+  --ink-soft: #edf2f5;
+  
+  --success: #16a34a;
+  --success-soft: #dcfce7;
+  --success-ink: #15803d;
+  
+  /* Warning & Note berbasis #ffb941 */
+  --warning: #eebd52;
+  --warning-soft: #fff6e3;
+  --warning-ink: #945d00;
+  
+  --danger: #e11d48;
+  --danger-soft: #ffe4e6;
+  --danger-ink: #be123c;
+  
+  --info: #3b82f6;
+  --info-soft: #dbeafe;
+  --info-ink: #1d4ed8;
+  
+  --violet: #7c3aed;
+  --violet-soft: #f3e8ff;
+  
+  /* Warm & Note disesuaikan dengan aksen #ffb941 */
+  --warm: #fffaf0;
+  --warm-soft: #fff5e1;
+  --note: #fffef7;
+  --note-line: #ffe6a7;
+  --note-accent: #ffb941;
+  --note-ink: #784805;
+  --note-muted: #a66a0d;
+  
+  --track: #f3f4f6;
 }
+
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-ink: var(--success-ink);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-ink: var(--info-ink);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-warm: var(--warm);
+  --color-warm-soft: var(--warm-soft);
+  --color-note: var(--note);
+  --color-note-line: var(--note-line);
+  --color-note-accent: var(--note-accent);
+  --color-note-ink: var(--note-ink);
+  --color-note-muted: var(--note-muted);
+  --color-track: var(--track);
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+
+  --radius-panel: 1.5rem;
+  --radius-card: 1.625rem;
+
+  --shadow-card: 0 20px 40px -10px rgb(17 24 39 / 0.08);
+  --shadow-float: 0 4px 14px rgb(17 24 39 / 0.05);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+
+  ::selection {
+    background: var(--primary-soft);
+    color: var(--ink);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  [data-slot="table-container"] {
+    overflow: visible !important;
+  }
+
+  [data-slot="table"] {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 9.5px;
+  }
+
+  [data-slot="table-head"],
+  [data-slot="table-cell"] {
+    padding: 6px 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="badge"] {
+    padding: 2px 6px;
+    font-size: 8.5px;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  body.print-invoice * {
+    visibility: hidden !important;
+  }
+
+  body.print-invoice [data-invoice-print-root],
+  body.print-invoice [data-invoice-print-root] * {
+    visibility: visible !important;
+  }
+
+  body.print-invoice [data-invoice-print-root] {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 99999 !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
 }

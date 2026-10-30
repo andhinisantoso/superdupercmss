@@ -1,69 +1,105 @@
-import Image from "next/image";
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+
+type LoginPhase = "ready" | "opening" | "error";
 
 export default function Home() {
+  const router = useRouter();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [phase, setPhase] = useState<LoginPhase>("ready");
+
+  const startLogin = () => {
+    const video = videoRef.current;
+    setPhase("opening");
+
+    if (!video) {
+      setPhase("error");
+      return;
+    }
+
+    void video.play().catch((error: unknown) => {
+      console.error("Could not play the opening video", error);
+      setPhase("error");
+    });
+  };
+
+  const continueToDashboard = () => {
+    router.replace("/dashboard");
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="relative grid min-h-dvh place-items-center overflow-hidden bg-[#102b38] px-5 py-10 text-white">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_10%,rgb(12_140_142/0.4),transparent_44%),radial-gradient(ellipse_at_90%_90%,rgb(19_50_66/0.9),transparent_50%)]"
+      />
+
+      {phase === "ready" ? (
+        <section className="relative z-10 flex w-full max-w-md flex-col items-center rounded-[32px] border border-white/15 bg-white/[0.08] px-8 py-12 text-center shadow-[0_30px_100px_rgb(0_0_0/0.28)] backdrop-blur-xl sm:px-12">
+          <div className="mb-6 grid size-16 place-items-center rounded-[22px] bg-[linear-gradient(135deg,#0C8C8E,#133242)] text-3xl font-black shadow-[0_12px_30px_rgb(12_140_142/0.3)]">
+            K
+          </div>
+          <p className="m-0 text-xs font-extrabold uppercase tracking-[0.24em] text-cyan-100/80">
+            Education Super CMS
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          <h1 className="mb-0 mt-3 text-3xl font-black tracking-tight sm:text-4xl">
+            Welcome to Kodecoon
+          </h1>
+          <p className="mb-8 mt-3 max-w-xs text-sm leading-6 text-slate-300">
+            Your branch workspace is ready.
+          </p>
+          <button
+            type="button"
+            onClick={startLogin}
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-primary px-6 text-sm font-extrabold text-white shadow-[0_12px_28px_rgb(12_140_142/0.3)] transition hover:bg-[#0a7c7e] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            Login
+          </button>
+        </section>
+      ) : null}
+
+      <video
+        ref={videoRef}
+        src="/Opening.mp4"
+        preload="none"
+        playsInline
+        aria-label="Kodecoon opening video"
+        hidden={phase !== "opening"}
+        onEnded={continueToDashboard}
+        onError={() => {
+          if (phase === "opening") {
+            setPhase("error");
+          }
+        }}
+        className="absolute inset-0 z-10 h-full w-full bg-black object-contain"
+      />
+
+      {phase === "opening" ? (
+        <p className="pointer-events-none absolute bottom-8 z-20 rounded-full bg-black/45 px-5 py-2 text-sm font-semibold text-white/90 backdrop-blur">
+          Preparing your workspace…
+        </p>
+      ) : null}
+
+      {phase === "error" ? (
+        <section
+          role="alert"
+          className="relative z-20 flex w-full max-w-md flex-col items-center rounded-[32px] border border-white/15 bg-[#102b38]/95 px-8 py-10 text-center shadow-card"
+        >
+          <h1 className="m-0 text-xl font-black">Opening video unavailable</h1>
+          <p className="mb-6 mt-2 text-sm leading-6 text-slate-300">
+            You can still continue to your dashboard.
+          </p>
+          <button
+            type="button"
+            onClick={continueToDashboard}
+            className="min-h-12 w-full rounded-2xl bg-primary px-6 text-sm font-extrabold text-white transition hover:bg-[#0a7c7e] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200"
           >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            Continue to Dashboard
+          </button>
+        </section>
+      ) : null}
+    </main>
   );
 }

@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<title>Education Super CMS — Students, Product & Program Management</title>
+<style>
+  :root {
+    --background:#F3F4F6; --card:#FFFFFF; --foreground:#111827; --muted:#6B7280;
+    --primary:#0C8C8E; --primary-soft:#DDF3F1; --teal:#0C8C8E; --teal-soft:#DDF3F1;
+    --orange:#F4B73D; --orange-soft:#FFF4D6; --blue:#133242; --blue-soft:#E2EBEF;
+    --rose:#E11D48; --rose-soft:#FFE4E6; --green:#16A34A; --green-soft:#DCFCE7;
+    --amber:#B77908; --amber-soft:#FFF0C2; --purple:#7C3AED; --purple-soft:#F3E8FF;
+    --line:#E5EAEC; --dark:#133242;
+    --shadow:0 20px 40px -10px rgba(17,24,39,.08); --radius:26px;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--background); color:var(--foreground); font-family:"Plus Jakarta Sans",Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+  button,select,input,textarea { font:inherit; }
+  button { cursor:pointer; }
+  
+  .app { min-height:100vh; display:grid; grid-template-columns:248px minmax(0,1fr); gap:22px; padding:20px; max-width:1720px; margin:auto; transition:grid-template-columns .22s ease,gap .22s ease; }
+  .app.sidebar-collapsed { grid-template-columns:76px minmax(0,1fr); gap:18px; }
+  
+  /* SIDEBAR STYLES */
+  .sidebar { background:#fff; border-radius:30px; padding:22px 14px; box-shadow:var(--shadow); display:flex; flex-direction:column; min-height:calc(100vh - 40px); }
+  .brand { display:flex; align-items:center; gap:11px; padding:4px 7px 26px; position:relative; }
+  .brand-copy { min-width:0; }
+  .collapse-btn { margin-left:auto;flex-shrink:0;width:28px;height:28px;border:1px solid var(--line);border-radius:99px;background:#fff;color:#133242;font-size:16px;line-height:1;display:grid;place-items:center;transition:0.2s ease; }
+  .sidebar-collapsed .brand { justify-content:center;padding:4px 0 26px;flex-wrap:wrap; }
+  .sidebar-collapsed .brand-copy,.sidebar-collapsed .nav-label,.sidebar-collapsed .nav button .nav-text,.sidebar-collapsed .nav-count,.sidebar-collapsed .nav-arrow,.sidebar-collapsed .help-card,.sidebar-collapsed .profile-copy,.sidebar-collapsed .dots { display:none; }
+  .sidebar-collapsed .collapse-btn { margin:8px auto 0;transform:rotate(180deg); }
+  .sidebar-collapsed .nav button { justify-content:center;padding:12px 0;gap:0; }
+  .sidebar-collapsed .nav-icon { width:auto;font-size:18px; }
+  .sidebar-collapsed .sidebar { padding-left:10px;padding-right:10px; }
+  .sidebar-collapsed .nav-item-group .nav-sub { display:none !important; }
+  .brand-mark { width:40px;height:40px;border-radius:15px;background:linear-gradient(135deg,#0C8C8E,#133242);display:grid;place-items:center;color:#fff;font-weight:900;font-size:19px;box-shadow:0 8px 18px #0C8C8E33; }
+  .brand-name { font-weight:800; letter-spacing:-.5px; font-size:17px; }
+  .brand-sub { font-size:11px;color:var(--muted);margin-top:2px; }
+  .nav-label { font-size:10px;letter-spacing:1.5px;font-weight:800;color:#9CA3AF;padding:15px 13px 8px; }
+  .nav { display:flex;flex-direction:column;gap:5px; }
+  .nav button { border:0;background:transparent;color:#6B7280;padding:12px 13px;border-radius:13px;text-align:left;display:flex;align-items:center;gap:12px;font-weight:650;font-size:13px;transition:.15s;white-space:nowrap;width:100%; }
+  .nav button:hover { background:#F9FAFB;color:var(--foreground); }
+  .nav button.active { color:var(--primary);background:var(--primary-soft);font-weight:800; }
+  .nav-icon { width:20px;text-align:center;font-size:16px; }
+  .nav .nav-count { margin-left:auto;background:var(--rose-soft);color:var(--rose);border-radius:999px;padding:3px 7px;font-size:10px;font-weight:800; }
+  .nav-arrow { margin-left:auto; font-size:10px; transition:transform 0.2s ease; display:inline-block; }
+  .nav-item-group.open .nav-arrow { transform:rotate(90deg); }
+  
+  /* CHILD MENU STYLES */
+  .nav-sub { display:none; flex-direction:column; gap:3px; padding-left:8px; margin-top:2px; margin-bottom:4px; }
+  .nav-item-group.open .nav-sub { display:flex; }
+  .nav-sub button { padding:8px 10px; font-size:12px; border-radius:10px; font-weight:600; }
+  .nav-sub button.active { color:var(--primary); background:rgba(12, 140, 142, 0.12); font-weight:800; }
+
+  main { min-width:0;padding:4px 4px 28px; }
+  .topbar { display:flex;align-items:center;justify-content:space-between;gap:16px;margin:2px 0 24px; }
+  .crumb { color:var(--muted);font-size:12px;margin-bottom:4px; }
+  .page-title { font-size:26px;letter-spacing:-0.8px;font-weight:850;margin:0; }
+  .top-actions { display:flex;align-items:center;gap:12px; }
+  .branch-badge { background:#fff;border:1px solid #E5E7EB;border-radius:999px;padding:10px 16px;font-size:12px;font-weight:800;color:#133242;display:flex;align-items:center;gap:6px;box-shadow:0 4px 14px #11182705; }
+  .branch-badge i { color:var(--primary);font-style:normal; }
+  
+  .icon-btn { width:42px;height:42px;border:0;background:#fff;border-radius:50%;position:relative;font-size:17px;box-shadow:0 4px 14px #11182705;display:grid;place-items:center;color:#374151;transition:.15s; }
+  .icon-btn:hover { background:#F9FAFB; }
+  .notify-dot { position:absolute;width:9px;height:9px;background:var(--rose);border:2px solid #fff;border-radius:50%;top:7px;right:7px; }
+
+  .profile-menu-container { position:relative; }
+  .profile-btn { display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #EEF0F4;border-radius:999px;padding:5px 12px 5px 6px;cursor:pointer;box-shadow:0 4px 14px #11182705;transition:.15s; }
+  .profile-btn:hover { background:#F9FAFB; }
+  .profile-btn .avatar-mini { width:32px;height:32px;border-radius:50%;background:#0C8C8E;color:#fff;display:grid;place-items:center;font-weight:800;font-size:11px; }
+  .profile-btn .user-name { font-size:12px;font-weight:800;color:#111827; }
+
+  .card { background:var(--card);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);min-width:0; }
+  .pill { display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap; }
+  .pill:before { content:"";width:6px;height:6px;border-radius:50%;background:currentColor; }
+  .pill-rose { background:var(--rose-soft);color:#BE123C; }
+  .pill-amber { background:var(--amber-soft);color:#B45309; }
+  .pill-blue { background:var(--blue-soft);color:#1D4ED8; }
+  .pill-teal { background:var(--primary-soft);color:#0C686D; }
+  .pill-green { background:var(--green-soft);color:#16A34A; }
+  .pill-purple { background:var(--purple-soft);color:var(--purple); }
+
+  /* Subview page container */
+  .page-view { display:none; }
+  .page-view.active-view { display:block; }
+
+  /* CONTROLS */
+  .schedule-controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin-bottom:22px; background:#fff; padding:16px 20px; border-radius:24px; box-shadow:var(--shadow); }
+
+  .filter-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:1; max-width:750px; }
+  .filter-search { display:flex; align-items:center; gap:8px; background:#F8FAFC; border:1px solid var(--line); border-radius:14px; padding:9px 14px; flex:1; min-width:200px; }
+  .filter-search input { border:0; outline:0; background:transparent; font-size:12px; width:100%; }
+  .filter-select { border:1px solid var(--line); background:#F8FAFC; padding:9px 14px; border-radius:14px; font-size:12px; font-weight:700; color:var(--foreground); outline:0; }
+
+  /* TABLES */
+  .students-table-container { background:#fff; border-radius:24px; box-shadow:var(--shadow); overflow-x:auto; border:1px solid #EDF1F5; }
+  .students-table { width:100%; border-collapse:collapse; text-align:left; font-size:13px; }
+  .students-table th { background:#F8FAFC; padding:16px 16px; font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid #E5E7EB; white-space:nowrap; }
+  .students-table td { padding:16px 16px; border-bottom:1px solid #F3F4F6; color:#374151; vertical-align:middle; }
+  .students-table tr:hover { background:#F9FAFB; }
+
+  .student-profile-badge { display:flex; align-items:center; gap:12px; }
+  .student-avatar { width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg, var(--teal), var(--blue)); color:#fff; font-weight:850; font-size:14px; display:grid; place-items:center; flex-shrink:0; }
+  .student-name-link { font-weight:800; color:var(--dark); text-decoration:none; font-size:14px; display:block; cursor:pointer; }
+  .student-name-link:hover { color:var(--primary); text-decoration:underline; }
+  .student-subinfo { font-size:11px; color:var(--muted); font-weight:600; }
+
+  /* PROGRAM ROADMAP STYLES */
+  .program-cards-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:20px; }
+  .program-card { background:#fff; border-radius:24px; padding:24px; box-shadow:var(--shadow); border:1px solid #EDF1F5; transition:transform .2s ease, box-shadow .2s ease; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden; }
+  .program-card:hover { transform:translateY(-4px); box-shadow:0 25px 50px -12px rgba(12,140,142,0.15); border-color:var(--primary-soft); }
+  .program-icon { width:56px; height:56px; border-radius:18px; display:grid; place-items:center; font-size:26px; margin-bottom:16px; }
+  .program-card-title { font-size:18px; font-weight:850; color:var(--dark); margin:0 0 6px 0; }
+  .program-card-desc { font-size:12px; color:var(--muted); margin:0 0 16px 0; line-height:1.5; }
+  .program-card-footer { display:flex; align-items:center; justify-content:space-between; border-top:1px solid #F3F4F6; padding-top:14px; margin-top:auto; font-size:12px; font-weight:750; color:var(--primary); }
+
+  /* ROADMAP VIEW STYLES */
+  .roadmap-container { position:relative; padding:20px 0; max-width:900px; margin:0 auto; }
+  .roadmap-line { position:absolute; left:50%; top:0; bottom:0; width:4px; background:#E5E7EB; transform:translateX(-50%); z-index:1; }
+  .roadmap-step { display:flex; align-items:center; margin-bottom:40px; position:relative; z-index:2; }
+  .roadmap-step:nth-child(odd) { flex-direction:row-reverse; }
+  .roadmap-step:nth-child(odd) .roadmap-content { text-align:right; }
+  .roadmap-content { width:45%; background:#fff; padding:22px; border-radius:20px; box-shadow:var(--shadow); border:1px solid #EDF1F5; transition:0.2s; cursor:pointer; }
+  .roadmap-content:hover { border-color:var(--primary); transform:scale(1.02); }
+  .roadmap-node { width:44px; height:44px; border-radius:50%; background:var(--primary); color:#fff; display:grid; place-items:center; font-weight:850; font-size:16px; border:4px solid #fff; box-shadow:0 4px 12px rgba(0,0,0,0.1); margin:0 auto; z-index:3; flex-shrink:0; }
+  .roadmap-spacer { width:45%; }
+
+  /* FULL PAGE VIEWS FOR DETAILS & FORMS */
+  .full-page-card { background:var(--card); border-radius:var(--radius); padding:28px; box-shadow:var(--shadow); margin-bottom:20px; }
+  .detail-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px; padding-bottom:18px; border-bottom:1px solid #F3F4F6; flex-wrap:wrap; gap:16px; }
+
+  /* MODAL STYLES */
+  .modal-overlay { position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(17,24,39,0.5); display:none; place-items:center; z-index:1300; backdrop-filter:blur(3px); }
+  .modal-overlay.show { display:grid; }
+  .modal-card { background:#fff; border-radius:24px; padding:26px; width:92%; max-width:620px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); position:relative; max-height:90vh; overflow-y:auto; }
+  .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; border-bottom:1px solid #F3F4F6; padding-bottom:12px; }
+  .modal-title { font-size:18px; font-weight:850; color:var(--dark); margin:0; }
+  .modal-close { border:0; background:transparent; font-size:20px; color:var(--muted); cursor:pointer; }
+  .modal-body { display:flex; flex-direction:column; gap:14px; }
+  .modal-footer { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; border-top:1px solid #F3F4F6; padding-top:14px; }
+  
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .field-group { display:flex; flex-direction:column; gap:4px; }
+  .field-label { font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
+  .field-input, .field-select, .field-textarea { background:#F9FAFB; border:1px solid #E5E7EB; border-radius:12px; padding:10px 14px; font-size:12px; outline:0; font-weight:600; width:100%; }
+  .field-input:focus, .field-select:focus, .field-textarea:focus { border-color:var(--primary); background:#fff; }
+
+  .validity-info-banner { background:#FFFBEB; border:1px solid #FCD34D; color:#92400E; padding:10px 14px; border-radius:12px; font-size:11.5px; font-weight:700; display:flex; align-items:center; gap:8px; margin-top:4px; }
+
+  .toast { position:fixed;right:24px;bottom:24px;background:#111827;color:#fff;padding:13px 19px;border-radius:15px;box-shadow:var(--shadow);font-size:13px;font-weight:700;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:2000; }
+  .toast.show { opacity:1;transform:translateY(0); }
+
+  @media(max-width:1180px) {
+    .app { grid-template-columns:210px minmax(0,1fr);gap:15px;padding:14px; }
+    .form-grid { grid-template-columns:1fr; }
+  }
+  @media(max-width:760px) {
+    .app { display:block;padding:12px; }
+    .sidebar { display:none; }
+    .roadmap-line { left:20px; }
+    .roadmap-step, .roadmap-step:nth-child(odd) { flex-direction:row; }
+    .roadmap-spacer { display:none; }
+    .roadmap-node { margin:0 14px 0 0; }
+    .roadmap-content, .roadmap-step:nth-child(odd) .roadmap-content { width:calc(100% - 60px); text-align:left; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">K</div>
+      <div class="brand-copy">
+        <div class="brand-name">Kodecoon</div>
+        <div class="brand-sub">Education Super CMS</div>
+      </div>
+      <button class="collapse-btn" id="sidebarToggle" aria-label="Collapse sidebar" title="Collapse sidebar" onclick="toggleSidebar()">‹</button>
+    </div>
+    <div class="nav-label">WORKSPACE</div>
+    <nav class="nav" id="mainNav">
+      <button data-page="Dashboard" onclick="setPage('Dashboard')"><span class="nav-icon">▦</span><span class="nav-text">Dashboard</span></button>
+      <button data-page="Schedule" onclick="setPage('Schedule')"><span class="nav-icon">📅</span><span class="nav-text">Schedule</span></button>
+      <button data-page="Students" onclick="setPage('Students')"><span class="nav-icon">🎓</span><span class="nav-text">Students</span></button>
+      <button data-page="Products" onclick="setPage('Products')"><span class="nav-icon">📦</span><span class="nav-text">Products</span></button>
+      <button data-page="Program" onclick="setPage('Program')"><span class="nav-icon">📚</span><span class="nav-text">Program</span></button>
+      
+      <!-- SALES MENU WITH CHILD SUBMENU -->
+      <div class="nav-item-group open" id="salesMenuGroup">
+        <button class="active" data-page="Sales" onclick="toggleSalesSubmenu(event)">
+          <span class="nav-icon">🎯</span>
+          <span class="nav-text">Sales</span>
+        </button>
+        <div class="nav-sub" id="salesSubMenu">
+          <button data-salestab="trial" class="active" onclick="selectSalesChildMenu('trial', event)">Trial Class</button>
+          <button data-salestab="enroll" onclick="selectSalesChildMenu('enroll', event)">Enrollment</button>
+          <button data-salestab="rollover" onclick="selectSalesChildMenu('rollover', event)">Rollover</button>
+          <button data-salestab="invoice" onclick="selectSalesChildMenu('invoice', event)">Invoice</button>
+        </div>
+      </div>
+
+      <button data-page="Reports" onclick="setPage('Reports')"><span class="nav-icon">📥</span><span class="nav-text">Reports</span></button>
+      <button data-page="Performance" onclick="setPage('Performance')"><span class="nav-icon">📊</span><span class="nav-text">Performance</span></button>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div>
+        <div class="crumb">Workspace / <span id="crumbPage">Sales</span></div>
+        <h1 class="page-title" id="pageTitle">Sales & Admissions Center</h1>
+      </div>
+      <div class="top-actions">
+        <div class="branch-badge"><i>⌖</i> Setiabudi</div>
+        <button class="icon-btn" onclick="notify('Notifications: 3 trial schedules today.')">🔔<span class="notify-dot"></span></button>
+        <div class="profile-menu-container">
+          <div class="profile-btn">
+            <div class="avatar-mini">AR</div>
+            <span class="user-name">Alexandra</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SALES PAGE VIEW -->
+    <div class="page-view active-view" id="view-Sales">
+      <div style="display:flex; align-items:center; justify-content:space-between; background:#fff; padding:18px 24px; border-radius:24px; box-shadow:var(--shadow); margin-bottom:22px; flex-wrap:wrap; gap:16px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:40px; height:40px; border-radius:14px; background:var(--primary-soft); color:var(--primary); display:grid; place-items:center; font-size:18px;">🎯</div>
+          <div>
+            <div style="font-size:18px; font-weight:850; color:var(--dark);" id="statTotalTrials">3</div>
+            <div style="font-size:11px; font-weight:700; color:var(--muted);">Trial Sessions</div>
+          </div>
+        </div>
+        <div style="width:1px; height:30px; background:#E5E7EB;"></div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:40px; height:40px; border-radius:14px; background:var(--green-soft); color:var(--green); display:grid; place-items:center; font-size:18px;">📝</div>
+          <div>
+            <div style="font-size:18px; font-weight:850; color:var(--dark);" id="statTotalEnrolls">2</div>
+            <div style="font-size:11px; font-weight:700; color:var(--muted);">New Enrolments</div>
+          </div>
+        </div>
+        <div style="width:1px; height:30px; background:#E5E7EB;"></div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:40px; height:40px; border-radius:14px; background:var(--rose-soft); color:var(--rose); display:grid; place-items:center; font-size:18px;">⚠️</div>
+          <div>
+            <div style="font-size:18px; font-weight:850; color:var(--rose);" id="statTotalRollovers">2</div>
+            <div style="font-size:11px; font-weight:700; color:var(--muted);">Student Need Rollover</div>
+          </div>
+        </div>
+        <div style="width:1px; height:30px; background:#E5E7EB;"></div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:40px; height:40px; border-radius:14px; background:var(--amber-soft); color:#B45309; display:grid; place-items:center; font-size:18px;">🧾</div>
+          <div>
+            <div style="font-size:18px; font-weight:850; color:var(--dark);" id="statTotalInvoices">3</div>
+            <div style="font-size:11px; font-weight:700; color:var(--muted);">Invoices</div>
+          </div>
+        </div>
+      </div>
+
+      <section class="schedule-controls">
+        <div class="filter-bar">
+          <div class="filter-search">
+            <span>⌕</span>
+            <input type="text" id="salesSearchInput" placeholder="Search student, parent, status, invoice..." oninput="renderSalesView()" />
+          </div>
+          <select class="filter-select" id="salesStatusFilter" onchange="renderSalesView()">
+            <option value="ALL">All Status</option>
+            <option value="Scheduled">Scheduled</option>
+            <option value="Completed">Completed</option>
+            <option value="Enrolled">Enrolled</option>
+            <option value="Not Enrolled">Not Enrolled</option>
+            <option value="Pending Payment">Pending Payment</option>
+            <option value="Success Payment">Success Payment</option>
+            <option value="Rolled Over">Rolled Over</option>
+            <option value="Paid">Paid</option>
+            <option value="Unpaid">Unpaid</option>
+          </select>
+          <button style="background:#F8FAFC; border:1px solid var(--line); padding:9px 16px; border-radius:14px; font-size:12px; font-weight:800; color:var(--dark); display:flex; align-items:center; gap:6px;" onclick="notify('Exporting Sales sheet...')">
+            <span>📥</span> Export Excel
+          </button>
+        </div>
+
+        <div>
+          <button id="salesPrimaryActionBtn" style="background:var(--primary); color:#fff; border:0; padding:11px 20px; border-radius:14px; font-weight:850; font-size:13px; display:flex; align-items:center; gap:8px;" onclick="handleSalesPrimaryAction()">
+            <span>+</span> Schedule New Trial
+          </button>
+        </div>
+      </section>
+
+      <!-- SECTION: TRIAL CLASS -->
+      <div id="salesTrialSection">
+        <div class="students-table-container">
+          <table class="students-table">
+            <thead>
+              <tr>
+                <th>Child Student Profile</th>
+                <th>Parents Consultation</th>
+                <th>Conduct Trial Class</th>
+                <th>Schedule Date</th>
+                <th>Schedule Time</th>
+                <th>Background</th>
+                <th>Notes</th>
+                <th>Feedback</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="trialTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION: ENROLL -->
+      <div id="salesEnrollSection" style="display:none;">
+        <div class="students-table-container">
+          <table class="students-table">
+            <thead>
+              <tr>
+                <th>Student & Parent Name</th>
+                <th>Enrolled Program</th>
+                <th>Purchased Product Package</th>
+                <th>Class Session Assigned</th>
+                <th>Valid Until (6 Mos)</th>
+                <th>Payment Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="enrollTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION: ROLLOVER -->
+      <div id="salesRolloverSection" style="display:none;">
+        <div class="students-table-container">
+          <table class="students-table">
+            <thead>
+              <tr>
+                <th>Student Profile</th>
+                <th>Product Package & Price</th>
+                <th>Program Course</th>
+                <th>Credit Added</th>
+                <th>Class Session Assigned</th>
+                <th>Valid Until (6 Mos)</th>
+                <th>Payment Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="rolloverTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION: INVOICE -->
+      <div id="salesInvoiceSection" style="display:none;">
+        <div class="students-table-container">
+          <table class="students-table">
+            <thead>
+              <tr>
+                <th>Invoice ID</th>
+                <th>Student & Parent</th>
+                <th>Program / Package</th>
+                <th>Amount</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="invoiceTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- STUDENTS PAGE VIEW -->
+    <div class="page-view" id="view-Students">
+      <section class="schedule-controls">
+        <div class="filter-bar">
+          <div class="filter-search">
+            <span>⌕</span>
+            <input type="text" id="studentSearchInput" placeholder="Search student name, ID, or parent..." oninput="renderStudentsTable()" />
+          </div>
+          <select class="filter-select" id="programFilter" onchange="renderStudentsTable()">
+            <option value="ALL">All Programs</option>
+            <option value="Robotic Coder Basic">Robotic Coder Basic</option>
+            <option value="Python PCB3">Python PCB3</option>
+            <option value="Web Dev Advanced">Web Dev Advanced</option>
+            <option value="Scratch PCB1">Scratch PCB1</option>
+          </select>
+        </div>
+        <button style="background:var(--primary); color:#fff; border:0; padding:11px 20px; border-radius:14px; font-weight:850; font-size:13px; display:flex; align-items:center; gap:8px;" onclick="openNewStudentModal()">
+          <span>+</span> Add New Student
+        </button>
+      </section>
+
+      <div class="full-page-card" style="margin-bottom:20px; display:flex; justify-content:space-around; align-items:center; text-align:center;">
+        <div>
+          <div style="font-size:24px; font-weight:850; color:var(--dark);" id="totalStudentsStat">0</div>
+          <div style="font-size:12px; color:var(--muted); font-weight:700;">Active Enrolled Students</div>
+        </div>
+        <div style="width:1px; height:40px; background:#E5E7EB;"></div>
+        <div>
+          <div style="font-size:24px; font-weight:850; color:var(--primary);" id="totalCreditsStat">0</div>
+          <div style="font-size:12px; color:var(--muted); font-weight:700;">Total Active Credits</div>
+        </div>
+      </div>
+
+      <div class="students-table-container">
+        <table class="students-table">
+          <thead>
+            <tr>
+              <th>Student Name & ID</th>
+              <th>Parent Details</th>
+              <th>Enrolled Program</th>
+              <th>Credit Balance</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="studentsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PRODUCTS PAGE VIEW -->
+    <div class="page-view" id="view-Products">
+      <div style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h2 style="font-size:20px; font-weight:850; color:var(--dark); margin:0 0 6px 0;">Product Packages Catalog</h2>
+          <p style="margin:0; font-size:13px; color:var(--muted);">Manage tuition packages, lesson credit bundles, price points, and 6-month validity terms.</p>
+        </div>
+        <button style="background:var(--primary); color:#fff; border:0; padding:11px 20px; border-radius:14px; font-weight:850; font-size:13px;" onclick="notify('Create new product feature coming soon')">+ New Product Package</button>
+      </div>
+
+      <div class="program-cards-grid" id="productGrid"></div>
+    </div>
+
+    <!-- PROGRAM GRID VIEW -->
+    <div class="page-view" id="view-Program">
+      <div style="margin-bottom:20px;">
+        <h2 style="font-size:20px; font-weight:850; color:var(--dark); margin:0 0 6px 0;">Curriculum Tracks & Programs</h2>
+        <p style="margin:0; font-size:13px; color:var(--muted);">Select a learning track to view the level progression, detailed syllabus, and course modules.</p>
+      </div>
+      <div class="program-cards-grid" id="programGrid"></div>
+    </div>
+
+    <!-- PROGRAM ROADMAP VIEW -->
+    <div class="page-view" id="view-ProgramRoadmap">
+      <button style="background:transparent; border:1px solid #E5E7EB; border-radius:12px; padding:8px 16px; font-weight:750; font-size:12px; margin-bottom:20px;" onclick="setPage('Program')">← Back to Programs</button>
+      
+      <div class="full-page-card">
+        <div class="detail-header">
+          <div>
+            <span class="pill pill-teal" id="roadmapTrackBadge">Track Roadmap</span>
+            <h2 style="font-size:24px; font-weight:850; margin:10px 0 6px 0; color:var(--dark);" id="roadmapTrackTitle">Python Coding Track</h2>
+            <p style="margin:0; font-size:13px; color:var(--muted); max-width:600px;" id="roadmapTrackDesc">Comprehensive coding curriculum designed for young learners.</p>
+          </div>
+          <div style="font-size:36px;" id="roadmapTrackIcon">🐍</div>
+        </div>
+
+        <div class="roadmap-container" id="roadmapLevelsContainer"></div>
+      </div>
+    </div>
+
+    <!-- PROGRAM LEVEL DETAIL VIEW -->
+    <div class="page-view" id="view-ProgramDetail">
+      <button style="background:transparent; border:1px solid #E5E7EB; border-radius:12px; padding:8px 16px; font-weight:750; font-size:12px; margin-bottom:20px;" onclick="goBackToRoadmap()">← Back to Roadmap</button>
+
+      <div class="full-page-card">
+        <div class="detail-header">
+          <div>
+            <span class="pill pill-purple" id="detailLevelTag">Level 1</span>
+            <h2 style="font-size:22px; font-weight:850; margin:10px 0 6px 0; color:var(--dark);" id="detailLevelTitle">Python Level 1 Syllabus</h2>
+            <p style="margin:0; font-size:13px; color:var(--muted);">Weekly module breakdown, learning goals, and mini-projects.</p>
+          </div>
+        </div>
+
+        <div class="students-table-container">
+          <table class="students-table">
+            <thead>
+              <tr>
+                <th>Week / Session</th>
+                <th>Topic & Module</th>
+                <th>Learning Outcomes</th>
+                <th>Capstone Project</th>
+              </tr>
+            </thead>
+            <tbody id="lessonDetailTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRIAL STUDENT DETAIL PAGE VIEW -->
+    <div class="page-view" id="view-TrialDetail">
+      <button style="background:transparent; border:1px solid #E5E7EB; border-radius:12px; padding:8px 16px; font-weight:750; font-size:12px; margin-bottom:20px;" onclick="setPage('Sales')">← Back to Trial List</button>
+
+      <div class="full-page-card">
+        <div class="detail-header">
+          <div>
+            <span class="pill pill-teal" id="trialDetailStatusPill">Status</span>
+            <h2 style="font-size:24px; font-weight:850; margin:10px 0 6px 0; color:var(--dark);" id="trialDetailStudentName">Student Name Detail</h2>
+            <p style="margin:0; font-size:13px; color:var(--muted);" id="trialDetailSub">ID: T-101 · Added via Sales Center</p>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button style="background:var(--primary); color:#fff; border:0; padding:10px 20px; border-radius:12px; font-weight:800; font-size:13px;" onclick="saveTrialDetailChanges()">Save Changes</button>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 2fr 1fr; gap:24px;">
+          <!-- LEFT FORM DETAILS -->
+          <div style="display:flex; flex-direction:column; gap:20px;">
+            <div style="background:#F9FAFB; padding:20px; border-radius:18px; border:1px solid #EDF1F5;">
+              <h3 style="font-size:15px; font-weight:850; color:var(--dark); margin:0 0 14px 0;">Student & Parent Information</h3>
+              <div class="form-grid">
+                <div class="field-group">
+                  <label class="field-label">Student Name</label>
+                  <input type="text" class="field-input" id="editTrialStudent" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Age / Grade</label>
+                  <input type="text" class="field-input" id="editTrialAge" />
+                </div>
+              </div>
+              <div class="form-grid" style="margin-top:12px;">
+                <div class="field-group">
+                  <label class="field-label">Parent Name</label>
+                  <input type="text" class="field-input" id="editTrialParent" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Parent Phone / WhatsApp</label>
+                  <input type="text" class="field-input" id="editTrialPhone" />
+                </div>
+              </div>
+            </div>
+
+            <div style="background:#F9FAFB; padding:20px; border-radius:18px; border:1px solid #EDF1F5;">
+              <h3 style="font-size:15px; font-weight:850; color:var(--dark); margin:0 0 14px 0;">Schedule & Assignment</h3>
+              <div class="form-grid">
+                <div class="field-group">
+                  <label class="field-label">Schedule Date</label>
+                  <input type="text" class="field-input" id="editTrialDate" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Schedule Time</label>
+                  <input type="text" class="field-input" id="editTrialTime" />
+                </div>
+              </div>
+              <div class="form-grid" style="margin-top:12px;">
+                <div class="field-group">
+                  <label class="field-label">Consultation Staff</label>
+                  <select class="field-select" id="editTrialConsultant">
+                    <option value="Central Manager (Alexandra)">Central Manager (Alexandra)</option>
+                    <option value="Central Manager (Budi)">Central Manager (Budi)</option>
+                    <option value="Teacher - Kevin (Setiabudi)">Teacher - Kevin (Setiabudi)</option>
+                    <option value="Teacher - Clarissa (Setiabudi)">Teacher - Clarissa (Setiabudi)</option>
+                    <option value="Teacher - Daniel (Setiabudi)">Teacher - Daniel (Setiabudi)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Instructor Staff</label>
+                  <select class="field-select" id="editTrialInstructor">
+                    <option value="Teacher - Kevin (Setiabudi)">Teacher - Kevin (Setiabudi)</option>
+                    <option value="Teacher - Clarissa (Setiabudi)">Teacher - Clarissa (Setiabudi)</option>
+                    <option value="Teacher - Daniel (Setiabudi)">Teacher - Daniel (Setiabudi)</option>
+                    <option value="Central Manager (Alexandra)">Central Manager (Alexandra)</option>
+                    <option value="Central Manager (Budi)">Central Manager (Budi)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-group" style="margin-top:12px;">
+                <label class="field-label">Interested Program</label>
+                <select class="field-select" id="editTrialProgram">
+                  <option value="Python Starter">Python Starter</option>
+                  <option value="Web Dev Intro">Web Dev Intro</option>
+                  <option value="Roblox Studio">Roblox Studio</option>
+                  <option value="Scratch Creative">Scratch Creative</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="background:#F9FAFB; padding:20px; border-radius:18px; border:1px solid #EDF1F5;">
+              <h3 style="font-size:15px; font-weight:850; color:var(--dark); margin:0 0 14px 0;">Background & Notes</h3>
+              <div class="form-grid">
+                <div class="field-group">
+                  <label class="field-label">Student Background</label>
+                  <textarea class="field-textarea" id="editTrialBackground" rows="3"></textarea>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Class Notes</label>
+                  <textarea class="field-textarea" id="editTrialNotes" rows="3"></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT SIDEBAR STATUS & FEEDBACK -->
+          <div style="display:flex; flex-direction:column; gap:20px;">
+            <div style="background:#F9FAFB; padding:20px; border-radius:18px; border:1px solid #EDF1F5;">
+              <h3 style="font-size:15px; font-weight:850; color:var(--dark); margin:0 0 14px 0;">Trial Status</h3>
+              <div class="field-group">
+                <label class="field-label">Change Status</label>
+                <select class="field-select" id="editTrialStatus" onchange="handleStatusChange(this.value)">
+                  <option value="Scheduled">Scheduled</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Canceled">Canceled</option>
+                  <option value="Enrolled">Enrolled</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="background:#F9FAFB; padding:20px; border-radius:18px; border:1px solid #EDF1F5;">
+              <h3 style="font-size:15px; font-weight:850; color:var(--dark); margin:0 0 14px 0;">Session Feedback</h3>
+              <div class="field-group">
+                <label class="field-label">Trial Feedback / Remarks</label>
+                <textarea class="field-textarea" id="editTrialFeedback" rows="6" placeholder="Enter session feedback or outcome..."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GENERIC PLACEHOLDER VIEW -->
+    <div class="page-view" id="view-Generic">
+      <div class="full-page-card" style="text-align:center; padding:60px 20px;">
+        <div style="font-size:48px; margin-bottom:12px;">📊</div>
+        <h2 style="font-size:20px; font-weight:850; color:var(--dark);" id="genericTitle">Module View</h2>
+        <p style="color:var(--muted); font-size:13px; max-width:400px; margin:8px auto 20px;">This module is configured for full management access. Explore related records using the left sidebar menu.</p>
+        <button style="background:var(--primary); color:#fff; border:0; padding:10px 22px; border-radius:12px; font-weight:800; font-size:12px;" onclick="setPage('Sales')">Return to Sales Center</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL: CONGRATULATION ALERT FOR ENROLLED STATUS -->
+<div class="modal-overlay" id="modalEnrolledAlert">
+  <div class="modal-card" style="text-align:center; max-width:420px; padding:32px 24px;">
+    <button class="modal-close" onclick="closeModal('modalEnrolledAlert')" style="position:absolute; top:18px; right:18px;">✕</button>
+    <div style="font-size:52px; margin-bottom:12px;">🎉</div>
+    <h3 class="modal-title" style="font-size:22px; color:var(--primary); margin-bottom:8px;">Congratulation!</h3>
+    <p style="font-size:15px; font-weight:700; color:var(--dark); margin:0 0 20px 0;">You did a great job!</p>
+    <button style="background:var(--primary); color:#fff; border:0; padding:10px 28px; border-radius:12px; font-weight:800; font-size:13px; width:100%;" onclick="closeModal('modalEnrolledAlert')">Great!</button>
+  </div>
+</div>
+
+<!-- MODAL: NEW TRIAL -->
+<div class="modal-overlay" id="modalNewTrial">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Schedule New Trial Class</h3>
+      <button class="modal-close" onclick="closeModal('modalNewTrial')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Student Name</label>
+          <input type="text" class="field-input" id="trialStudentName" placeholder="e.g. Leo Vance" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Age / Grade</label>
+          <input type="text" class="field-input" id="trialAge" placeholder="e.g. 10 yrs (Grade 5)" />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Parent Name</label>
+          <input type="text" class="field-input" id="trialParentName" placeholder="e.g. Sarah Vance" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Parent Phone / WhatsApp</label>
+          <input type="text" class="field-input" id="trialParentPhone" placeholder="+62 812-xxxx-xxxx" />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Parents Consultation Staff</label>
+          <select class="field-select" id="trialConsultant">
+            <optgroup label="Central Management">
+              <option value="Central Manager (Alexandra)">Central Manager (Alexandra)</option>
+              <option value="Central Manager (Budi)">Central Manager (Budi)</option>
+            </optgroup>
+            <optgroup label="Branch Teachers">
+              <option value="Teacher - Kevin (Setiabudi)">Teacher - Kevin (Setiabudi)</option>
+              <option value="Teacher - Clarissa (Setiabudi)">Teacher - Clarissa (Setiabudi)</option>
+              <option value="Teacher - Daniel (Setiabudi)">Teacher - Daniel (Setiabudi)</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Conduct Trial Class Instructor</label>
+          <select class="field-select" id="trialInstructor">
+            <optgroup label="Branch Teachers">
+              <option value="Teacher - Kevin (Setiabudi)">Teacher - Kevin (Setiabudi)</option>
+              <option value="Teacher - Clarissa (Setiabudi)">Teacher - Clarissa (Setiabudi)</option>
+              <option value="Teacher - Daniel (Setiabudi)">Teacher - Daniel (Setiabudi)</option>
+            </optgroup>
+            <optgroup label="Central Management">
+              <option value="Central Manager (Alexandra)">Central Manager (Alexandra)</option>
+              <option value="Central Manager (Budi)">Central Manager (Budi)</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Interested Program</label>
+        <select class="field-select" id="trialProgram">
+          <option value="Python Starter">Python Starter</option>
+          <option value="Web Dev Intro">Web Dev Intro</option>
+          <option value="Roblox Studio">Roblox Studio</option>
+          <option value="Scratch Creative">Scratch Creative</option>
+        </select>
+      </div>
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Schedule Date</label>
+          <input type="text" class="field-input" id="trialDate" placeholder="e.g. 29 Oct 2026" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Schedule Time</label>
+          <input type="text" class="field-input" id="trialTime" placeholder="e.g. 15:30 WIB" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button style="background:#F3F4F6; border:0; padding:10px 18px; border-radius:12px; font-weight:750; font-size:12px; color:var(--muted);" onclick="closeModal('modalNewTrial')">Cancel</button>
+      <button style="background:var(--primary); color:#fff; border:0; padding:10px 18px; border-radius:12px; font-weight:800; font-size:12px;" onclick="saveNewTrial()">Schedule Trial</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PROCESS ROLLOVER (CREDIT REFILL) -->
+<div class="modal-overlay" id="modalProcessRollover">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Process Credit Rollover</h3>
+      <button class="modal-close" onclick="closeModal('modalProcessRollover')">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- SELECT STUDENT FROM EXISTING LIST -->
+      <div class="field-group" style="background:var(--primary-soft); padding:12px; border-radius:14px; border:1px solid rgba(12,140,142,0.2);">
+        <label class="field-label" style="color:var(--primary);">Select Kodecoon Student</label>
+        <select class="field-select" id="rolloverStudentSelect" onchange="autoFillRolloverStudent(this.value)">
+          <option value="">-- Choose Active Kodecoon Student --</option>
+        </select>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Current Enrolled Course</label>
+          <input type="text" class="field-input" id="rolloverCurrentCourse" readonly style="background:#F3F4F6; font-weight:700;" placeholder="Auto filled from student" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Current Credit Balance</label>
+          <input type="text" class="field-input" id="rolloverCurrentCredits" readonly style="background:#F3F4F6; font-weight:700; color:var(--rose);" placeholder="Auto filled" />
+        </div>
+      </div>
+
+      <!-- ENHANCED PRODUCT SELECTION WITH NAME, CREDIT, PRICE, & 6 MONTH VALIDITY -->
+      <div class="field-group">
+        <label class="field-label">Select Target Product Package (Name, Credit & Price)</label>
+        <select class="field-select" id="rolloverProductSelect" onchange="autoFillRolloverCredits(this.value)">
+          <!-- Options populated dynamically with Name, Credit, Price, and 6-Month Validity term -->
+        </select>
+      </div>
+
+      <div class="validity-info-banner">
+        <span>⏰</span>
+        <span>Package Validity: <strong>Valid for 6 Months after payment</strong> is successfully recorded.</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Select Target Course Track</label>
+          <select class="field-select" id="rolloverCourseSelect">
+            <option value="Robotic Coder Basic">Robotic Coder Basic</option>
+            <option value="Python PCB3 Track">Python PCB3 Track</option>
+            <option value="Web Dev Advanced Track">Web Dev Advanced Track</option>
+            <option value="Scratch PCB1 Track">Scratch PCB1 Track</option>
+            <option value="Roblox Studio Intro Track">Roblox Studio Intro Track</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Total Credit Addition</label>
+          <input type="number" class="field-input" id="rolloverCreditsInput" value="24" />
+        </div>
+      </div>
+
+      <!-- CLASS SESSION SELECTION FROM EXISTING CLASSES WITH METADATA -->
+      <div class="field-group">
+        <label class="field-label">Assigned Class Session (Existing Classes)</label>
+        <select class="field-select" id="rolloverClassSessionSelect">
+          <!-- Populated dynamically with Code, Day, Time, and Mode (Online/Offline) -->
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Payment Status</label>
+        <select class="field-select" id="rolloverPaymentStatus">
+          <option value="Pending Payment">Pending Payment</option>
+          <option value="Success Payment">Success Payment</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button style="background:#F3F4F6; border:0; padding:10px 18px; border-radius:12px; font-weight:750; font-size:12px; color:var(--muted);" onclick="closeModal('modalProcessRollover')">Cancel</button>
+      <button style="background:var(--primary); color:#fff; border:0; padding:10px 18px; border-radius:12px; font-weight:800; font-size:12px;" onclick="saveProcessRollover()">Process Credit Addition</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADD STUDENT (ENROLLMENT) -->
+<div class="modal-overlay" id="modalAddStudent">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Enroll New Student</h3>
+      <button class="modal-close" onclick="closeModal('modalAddStudent')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-group" style="background:var(--primary-soft); padding:12px; border-radius:14px; border:1px solid rgba(12,140,142,0.2);">
+        <label class="field-label" style="color:var(--primary);">Select Existing Candidate (Trial / Existing Student)</label>
+        <select class="field-select" id="enrollCandidateSelect" onchange="autoFillStudentData(this.value)">
+          <option value="">-- Manual Entry or Select Student --</option>
+          <optgroup label="Trial Candidates" id="trialCandidatesOptGroup"></optgroup>
+          <optgroup label="Existing Active Students" id="existingStudentsOptGroup"></optgroup>
+        </select>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Student Name</label>
+          <input type="text" class="field-input" id="stdName" placeholder="Full name" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Parent Name</label>
+          <input type="text" class="field-input" id="stdParent" placeholder="Parent / Guardian" />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Parent Phone / WA</label>
+          <input type="text" class="field-input" id="stdPhone" placeholder="+62 812-xxxx-xxxx" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Parent Email (Account Access)</label>
+          <input type="email" class="field-input" id="stdContact" placeholder="parent@email.com" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Parent Web Portal Access Password</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" class="field-input" id="stdParentPassword" placeholder="Click generate password..." readonly style="background:#f3f4f6; font-weight:700; letter-spacing:0.5px;" />
+          <button style="background:var(--dark); color:#fff; border:0; padding:0 14px; border-radius:12px; font-weight:800; font-size:11px; white-space:nowrap;" onclick="generateParentPassword()">Generate Password</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Program Curriculum Track</label>
+        <select class="field-select" id="enrollProgramSelect">
+          <option value="Robotic Coder Basic">Robotic Coder Basic</option>
+          <option value="Python PCB3 Track">Python PCB3 Track</option>
+          <option value="Web Dev Advanced Track">Web Dev Advanced Track</option>
+          <option value="Scratch PCB1 Track">Scratch PCB1 Track</option>
+          <option value="Roblox Studio Intro Track">Roblox Studio Intro Track</option>
+        </select>
+      </div>
+
+      <!-- ENHANCED PRODUCT SELECTION WITH NAME, CREDIT, PRICE & VALIDITY -->
+      <div class="field-group">
+        <label class="field-label">Purchased Product Package (Name, Credit & Price)</label>
+        <select class="field-select" id="enrollProductSelect" onchange="autoFillCreditsFromProduct(this.value)">
+          <!-- Populated dynamically with product details -->
+        </select>
+      </div>
+
+      <div class="validity-info-banner">
+        <span>⏰</span>
+        <span>Package Validity: <strong>Valid for 6 Months after payment</strong> is completed.</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Allocated Package Credits</label>
+          <input type="number" class="field-input" id="stdCredits" value="24" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Join Date</label>
+          <input type="text" class="field-input" id="enrollStartDate" readonly style="background:#f3f4f6; font-weight:700;" title="Automatically populated with current date" />
+        </div>
+      </div>
+
+      <!-- CLASS SESSION SELECTION FROM EXISTING CLASSES WITH METADATA -->
+      <div class="field-group">
+        <label class="field-label">Class Session Dropdown (Existing Classes)</label>
+        <select class="field-select" id="enrollClassSessionSelect">
+          <!-- Populated dynamically with Code, Day, Time, and Mode (Online/Offline) -->
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Payment Status</label>
+        <select class="field-select" id="enrollPaymentStatus">
+          <option value="Pending Payment">Pending Payment</option>
+          <option value="Success Payment">Success Payment</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button style="background:#F3F4F6; border:0; padding:10px 18px; border-radius:12px; font-weight:750; font-size:12px; color:var(--muted);" onclick="closeModal('modalAddStudent')">Cancel</button>
+      <button style="background:var(--primary); color:#fff; border:0; padding:10px 18px; border-radius:12px; font-weight:800; font-size:12px;" onclick="saveNewStudent()">Enroll Student</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDIT / MANAGE ENROLLED STUDENT -->
+<div class="modal-overlay" id="modalManageEnrollment">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Manage Student Enrolment</h3>
+      <button class="modal-close" onclick="closeModal('modalManageEnrollment')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editEnrollId" />
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Student Name</label>
+          <input type="text" class="field-input" id="editEnrollStudent" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Parent Name</label>
+          <input type="text" class="field-input" id="editEnrollParent" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Parent Email Access</label>
+        <input type="email" class="field-input" id="editEnrollEmail" />
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Enrolled Program</label>
+          <select class="field-select" id="editEnrollProgram">
+            <option value="Robotic Coder Basic">Robotic Coder Basic</option>
+            <option value="Python PCB3 Track">Python PCB3 Track</option>
+            <option value="Web Dev Advanced Track">Web Dev Advanced Track</option>
+            <option value="Scratch PCB1 Track">Scratch PCB1 Track</option>
+            <option value="Roblox Studio Intro Track">Roblox Studio Intro Track</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Product Package</label>
+          <select class="field-select" id="editEnrollPackage">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Class Session Dropdown</label>
+        <select class="field-select" id="editEnrollSession">
+          <!-- Populated dynamically -->
+        </select>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Join Date</label>
+          <input type="text" class="field-input" id="editEnrollDate" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Payment Status</label>
+          <select class="field-select" id="editEnrollPaymentStatus">
+            <option value="Pending Payment">Pending Payment</option>
+            <option value="Success Payment">Success Payment</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button style="background:#F3F4F6; border:0; padding:10px 18px; border-radius:12px; font-weight:750; font-size:12px; color:var(--muted);" onclick="closeModal('modalManageEnrollment')">Cancel</button>
+      <button style="background:var(--primary); color:#fff; border:0; padding:10px 18px; border-radius:12px; font-weight:800; font-size:12px;" onclick="saveEnrollmentChanges()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NEW INVOICE -->
+<div class="modal-overlay" id="modalNewInvoice">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Create New Invoice</h3>
+      <button class="modal-close" onclick="closeModal('modalNewInvoice')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Student Name</label>
+          <input type="text" class="field-input" id="invStudent" placeholder="e.g. Leo Vance" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Parent Name</label>
+          <input type="text" class="field-input" id="invParent" placeholder="e.g. Sarah Vance" />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field-group">
+          <label class="field-label">Program / Package</label>
+          <input type="text" class="field-input" id="invProgram" placeholder="e.g. Python Starter (Package A)" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Amount (IDR / USD)</label>
+          <input type="text" class="field-input" id="invAmount" placeholder="e.g. Rp 2,500,000" />
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Due Date</label>
+        <input type="text" class="field-input" id="invDueDate" placeholder="e.g. 05 Nov 2026" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button style="background:#F3F4F6; border:0; padding:10px 18px; border-radius:12px; font-weight:750; font-size:12px; color:var(--muted);" onclick="closeModal('modalNewInvoice')">Cancel</button>
+      <button style="background:var(--primary); color:#fff; border:0; padding:10px 18px; border-radius:12px; font-weight:800; font-size:12px;" onclick="saveNewInvoice()">Generate Invoice</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Notification message</div>
+
+<script>
+  // STATE MANAGEMENT DATA
+  let currentActivePage = 'Sales';
+  let activeSalesTab = 'trial';
+  let selectedRoadmapTrack = null;
+  let activeTrialDetailId = null;
+
+  // EXISTING CLASS SESSIONS DATABASE (WITH KODE KELAS, HARI, JAM, & ONLINE/OFFLINE MODE)
+  const mockExistingClassSessions = [
+    { code: 'ROB-101', day: 'Saturday', time: '10:00 - 11:30 WIB', mode: 'Offline (Setiabudi Branch)' },
+    { code: 'PYT-202', day: 'Wednesday', time: '15:30 - 17:00 WIB', mode: 'Online (Zoom Room 1)' },
+    { code: 'WEB-301', day: 'Friday', time: '16:00 - 17:30 WIB', mode: 'Offline (Setiabudi Branch)' },
+    { code: 'SCR-102', day: 'Sunday', time: '09:00 - 10:30 WIB', mode: 'Online (Zoom Room 2)' },
+    { code: 'RBX-101', day: 'Tuesday', time: '16:30 - 18:00 WIB', mode: 'Offline (Setiabudi Branch)' }
+  ];
+
+  // PRODUCTS CATALOG WITH NAME, CREDITS, PRICE & 6 MONTH VALIDITY TERM
+  const mockProducts = [
+    { id: '24_lesson', icon: '📦', name: '24 Lesson Type Based Coding', credits: 24, price: 'Rp 4,800,000', priceNum: 4800000, validityMonths: 6, desc: 'Standard 24-sessions credit bundle. Valid 6 months after payment.' },
+    { id: '12_lesson', icon: '📦', name: '12 Lesson Type Based Coding', credits: 12, price: 'Rp 2,500,000', priceNum: 2500000, validityMonths: 6, desc: 'Short-term 12-sessions starter credit bundle. Valid 6 months after payment.' },
+    { id: '48_lesson', icon: '💎', name: '48 Lesson Master Track Package', credits: 48, price: 'Rp 8,900,000', priceNum: 8900000, validityMonths: 6, desc: 'Full comprehensive master package. Valid 6 months after payment.' },
+    { id: 'trial_pack', icon: '🎫', name: 'Single Trial Class Access', credits: 1, price: 'Rp 150,000', priceNum: 150000, validityMonths: 6, desc: 'One-time assessment and trial session package. Valid 6 months after payment.' }
+  ];
+
+  // UTILITY FOR CURRENT DATE & ADDING 6 MONTHS VALIDITY
+  function getFormattedCurrentDate() {
+    const today = new Date();
+    const day = String(today.getDate()).padStart(2, '0');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${day} ${months[today.getMonth()]} ${today.getFullYear()}`;
+  }
+
+  function calculateValidity6Months(baseDateStr) {
+    const d = baseDateStr ? new Date(baseDateStr) : new Date();
+    const validUntil = new Date(d);
+    validUntil.setMonth(validUntil.getMonth() + 6);
+    
+    const day = String(validUntil.getDate()).padStart(2, '0');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${day} ${months[validUntil.getMonth()]} ${validUntil.getFullYear()}`;
+  }
+
+  const mockSalesData = {
+    trial: [
+      { id: 'T-101', student: 'Leo Vance', age: '10 yrs (Grade 5)', parent: 'Sarah Vance', phone: '+62 812-9988-123', email: 'sarah.vance@gmail.com', consultant: 'Central Manager (Alexandra)', instructor: 'Teacher - Kevin (Setiabudi)', program: 'Robotic Coder Basic', date: '29 Oct 2026', time: '15:30 WIB', background: 'Basic Scratch before', notes: 'Interested in building robots', feedback: 'Enthusiastic student', status: 'Scheduled' },
+      { id: 'T-102', student: 'Maya Lin', age: '12 yrs (Grade 7)', parent: 'David Lin', phone: '+62 811-2233-445', email: 'david.lin@gmail.com', consultant: 'Central Manager (Budi)', instructor: 'Teacher - Clarissa (Setiabudi)', program: 'Web Dev Intro', date: '28 Oct 2026', time: '14:00 WIB', background: 'No prior experience', notes: 'Wants to build website', feedback: 'Completed with high score', status: 'Completed' },
+      { id: 'T-103', student: 'Ethan Ray', age: '8 yrs (Grade 3)', parent: 'Diana Ray', phone: '+62 813-7766-554', email: 'diana.ray@yahoo.com', consultant: 'Central Manager (Alexandra)', instructor: 'Teacher - Daniel (Setiabudi)', program: 'Roblox Studio', date: '27 Oct 2026', time: '16:00 WIB', background: 'Plays Roblox daily', notes: 'First time coding', feedback: 'Decided to enroll immediately', status: 'Enrolled' }
+    ],
+    enroll: [
+      { id: 'E-201', student: 'Ethan Ray', parent: 'Diana Ray', email: 'diana.ray@yahoo.com', program: 'Robotic Coder Basic', package: '24 Lesson Type Based Coding (24 Credits - Rp 4,800,000)', session: '[ROB-101] Saturday, 10:00 - 11:30 WIB (Offline - Setiabudi Branch)', date: '27 Oct 2026', validUntil: '27 Apr 2027', status: 'Success Payment' },
+      { id: 'E-202', student: 'Chloe Bennett', parent: 'Mark Bennett', email: 'm.bennett@yahoo.com', program: 'Python PCB3 Track', package: '12 Lesson Type Based Coding (12 Credits - Rp 2,500,000)', session: '[PYT-202] Wednesday, 15:30 - 17:00 WIB (Online - Zoom Room 1)', date: '25 Oct 2026', validUntil: '25 Apr 2027', status: 'Pending Payment' }
+    ],
+    rollover: [
+      { id: 'R-301', student: 'Marcus Aurel', product: '24 Lesson Type Based Coding (24 Credits - Rp 4,800,000)', course: 'Scratch PCB1', creditsAdded: 24, session: '[SCR-102] Sunday, 09:00 - 10:30 WIB (Online - Zoom Room 2)', dateAdded: '28 Oct 2026', validUntil: '28 Apr 2027', status: 'Success Payment' },
+      { id: 'R-302', student: 'Chloe Bennett', product: '12 Lesson Type Based Coding (12 Credits - Rp 2,500,000)', course: 'Python PCB3', creditsAdded: 12, session: '[PYT-202] Wednesday, 15:30 - 17:00 WIB (Online - Zoom Room 1)', dateAdded: '29 Oct 2026', validUntil: '29 Apr 2027', status: 'Pending Payment' }
+    ],
+    invoice: [
+      { id: 'INV-2026-001', student: 'Ethan Ray', parent: 'Diana Ray', program: 'Robotic Coder Basic - 24 Lesson Package', amount: 'Rp 4,800,000', dueDate: '30 Oct 2026', status: 'Paid' },
+      { id: 'INV-2026-002', student: 'Chloe Bennett', parent: 'Mark Bennett', program: 'Python PCB3 - 12 Lesson Package', amount: 'Rp 2,500,000', dueDate: '02 Nov 2026', status: 'Unpaid' },
+      { id: 'INV-2026-003', student: 'Leo Vance', parent: 'Sarah Vance', program: 'Robotic Coder Trial Fee', amount: 'Rp 150,000', dueDate: '29 Oct 2026', status: 'Paid' }
+    ]
+  };
+
+  const mockStudents = [
+    { id: 'S-01', name: 'Alexander Wright', parent: 'Elena Wright', email: 'elena.w@gmail.com', phone: '+62 812-3344-556', program: 'Robotic Coder Basic', credits: 24, status: 'Active' },
+    { id: 'S-02', name: 'Chloe Bennett', parent: 'Mark Bennett', email: 'm.bennett@yahoo.com', phone: '+62 811-8899-001', program: 'Python PCB3', credits: 2, status: 'Low Credits' },
+    { id: 'S-03', name: 'Marcus Aurel', parent: 'Julian Aurel', email: 'j.aurel@hotmail.com', phone: '+62 813-1122-334', program: 'Scratch PCB1', credits: 1, status: 'Low Credits' },
+    { id: 'S-04', name: 'Sophia Martinez', parent: 'Carmen Martinez', email: 'carmen.m@gmail.com', phone: '+62 815-5566-778', program: 'Roblox Studio Intro', credits: 16, status: 'Active' }
+  ];
+
+  // PROGRAMS CATALOG
+  const mockPrograms = [
+    { id: 'prog-robotic', icon: '🤖', name: 'Robotic Coder Basic', desc: 'Introduction to hardware programming, sensors, and basic robotics logic.', totalLevels: 3 },
+    { id: 'prog-py', icon: '🐍', name: 'Python Coding Track', desc: 'From Python fundamental concepts to object-oriented programming, data science, and AI bots.', totalLevels: 3 },
+    { id: 'prog-web', icon: '🌐', name: 'Web Development & React', desc: 'Build modern responsive web applications using HTML, Tailwind CSS, JavaScript, and React.', totalLevels: 3 },
+    { id: 'prog-rbx', icon: '🎮', name: 'Roblox Studio & LUA Engine', desc: 'Design 3D interactive worlds and script custom game mechanics with LUA scripting language.', totalLevels: 3 }
+  ];
+
+  // POPULATE PRODUCT SELECT DROPDOWNS WITH FULL INFORMATION (NAME, CREDIT, PRICE & VALIDITY)
+  function populateProductDropdowns() {
+    const productOptionsHtml = mockProducts.map(p => 
+      `<option value="${p.id}">${p.name} (${p.credits} Credits - ${p.price}) — Valid 6 Mos</option>`
+    ).join('');
+
+    const enrollSelect = document.getElementById('enrollProductSelect');
+    if (enrollSelect) enrollSelect.innerHTML = productOptionsHtml;
+
+    const rolloverSelect = document.getElementById('rolloverProductSelect');
+    if (rolloverSelect) rolloverSelect.innerHTML = productOptionsHtml;
+
+    const editEnrollPkgSelect = document.getElementById('editEnrollPackage');
+    if (editEnrollPkgSelect) editEnrollPkgSelect.innerHTML = productOptionsHtml;
+  }
+
+  // POPULATE CLASS SESSION DROPDOWNS FROM EXISTING CLASS LIST WITH CODE, DAY, TIME & MODE
+  function populateClassSessionDropdowns() {
+    const sessionOptionsHtml = mockExistingClassSessions.map(c => 
+      `<option value="[${c.code}] ${c.day}, ${c.time} (${c.mode})">[${c.code}] ${c.day}, ${c.time} | ${c.mode}</option>`
+    ).join('');
+
+    const enrollSessionSelect = document.getElementById('enrollClassSessionSelect');
+    if (enrollSessionSelect) enrollSessionSelect.innerHTML = sessionOptionsHtml;
+
+    const rolloverSessionSelect = document.getElementById('rolloverClassSessionSelect');
+    if (rolloverSessionSelect) rolloverSessionSelect.innerHTML = sessionOptionsHtml;
+
+    const editEnrollSessionSelect = document.getElementById('editEnrollSession');
+    if (editEnrollSessionSelect) editEnrollSessionSelect.innerHTML = sessionOptionsHtml;
+  }
+
+  // NAVIGATION CONTROLLER
+  function setPage(pageName) {
+    currentActivePage = pageName;
+    document.getElementById('crumbPage').innerText = pageName;
+    
+    document.querySelectorAll('#mainNav button').forEach(btn => {
+      if (btn.getAttribute('data-page') === pageName) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+
+    document.querySelectorAll('.page-view').forEach(view => view.classList.remove('active-view'));
+
+    if (pageName === 'Sales') {
+      document.getElementById('pageTitle').innerText = 'Sales & Admissions Center';
+      document.getElementById('view-Sales').classList.add('active-view');
+      renderSalesView();
+    } else if (pageName === 'Students') {
+      document.getElementById('pageTitle').innerText = 'Student Directory';
+      document.getElementById('view-Students').classList.add('active-view');
+      renderStudentsTable();
+    } else if (pageName === 'Products') {
+      document.getElementById('pageTitle').innerText = 'Product & Package Management';
+      document.getElementById('view-Products').classList.add('active-view');
+      renderProductGrid();
+    } else if (pageName === 'Program') {
+      document.getElementById('pageTitle').innerText = 'Program & Curriculum Tracks';
+      document.getElementById('view-Program').classList.add('active-view');
+      renderProgramGrid();
+    } else {
+      document.getElementById('pageTitle').innerText = pageName;
+      document.getElementById('genericTitle').innerText = pageName + ' Center';
+      document.getElementById('view-Generic').classList.add('active-view');
+    }
+  }
+
+  function toggleSidebar() {
+    document.getElementById('app').classList.toggle('sidebar-collapsed');
+  }
+
+  function toggleSalesSubmenu(e) {
+    e.stopPropagation();
+    setPage('Sales');
+    document.getElementById('salesMenuGroup').classList.toggle('open');
+  }
+
+  function selectSalesChildMenu(tab, e) {
+    if (e) e.stopPropagation();
+    setPage('Sales');
+    switchSalesSubTab(tab);
+  }
+
+  function switchSalesSubTab(tab) {
+    activeSalesTab = tab;
+    
+    document.querySelectorAll('#salesSubMenu button').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-salestab') === tab);
+    });
+
+    document.getElementById('salesTrialSection').style.display = tab === 'trial' ? 'block' : 'none';
+    document.getElementById('salesEnrollSection').style.display = tab === 'enroll' ? 'block' : 'none';
+    document.getElementById('salesRolloverSection').style.display = tab === 'rollover' ? 'block' : 'none';
+    document.getElementById('salesInvoiceSection').style.display = tab === 'invoice' ? 'block' : 'none';
+
+    const btn = document.getElementById('salesPrimaryActionBtn');
+    if (tab === 'trial') btn.innerHTML = '<span>+</span> Schedule New Trial';
+    else if (tab === 'enroll') btn.innerHTML = '<span>+</span> Enroll New Student';
+    else if (tab === 'rollover') btn.innerHTML = '<span>🔄</span> Process Rollover';
+    else btn.innerHTML = '<span>+</span> Create Invoice';
+
+    renderSalesView();
+  }
+
+  // RENDER SALES TABLE
+  function renderSalesView() {
+    const search = (document.getElementById('salesSearchInput')?.value || '').toLowerCase();
+    const statusFilter = document.getElementById('salesStatusFilter')?.value || 'ALL';
+
+    const lowCreditStudentsCount = mockStudents.filter(s => s.credits <= 3).length;
+
+    document.getElementById('statTotalTrials').innerText = mockSalesData.trial.length;
+    document.getElementById('statTotalEnrolls').innerText = mockSalesData.enroll.length;
+    document.getElementById('statTotalRollovers').innerText = lowCreditStudentsCount;
+    document.getElementById('statTotalInvoices').innerText = mockSalesData.invoice.length;
+
+    if (activeSalesTab === 'trial') {
+      const tbody = document.getElementById('trialTableBody');
+      const filtered = mockSalesData.trial.filter(item => {
+        const matchesSearch = item.student.toLowerCase().includes(search) || item.parent.toLowerCase().includes(search) || item.program.toLowerCase().includes(search);
+        const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
+        return matchesSearch && matchesStatus;
+      });
+
+      tbody.innerHTML = filtered.map(item => `
+        <tr>
+          <td>
+            <div class="student-profile-badge">
+              <div class="student-avatar">${item.student.slice(0, 2).toUpperCase()}</div>
+              <div>
+                <a class="student-name-link" onclick="openTrialDetail('${item.id}')">${item.student}</a>
+                <div class="student-subinfo">${item.age}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div style="font-weight:750;">${item.parent}</div>
+            <div style="font-size:11px; color:var(--muted);">${item.phone}</div>
+            <div style="font-size:10px; color:var(--primary); font-weight:700; margin-top:2px;">Consultant: ${item.consultant || 'Alexandra'}</div>
+          </td>
+          <td>
+            <span class="pill pill-teal">${item.program}</span>
+            <div style="font-size:10px; color:var(--muted); margin-top:2px; font-weight:700;">Instructor: ${item.instructor || 'Kevin'}</div>
+          </td>
+          <td style="font-weight:700;">${item.date}</td>
+          <td style="font-weight:700; color:var(--primary);">${item.time}</td>
+          <td style="font-size:12px; max-width:140px;">${item.background || '-'}</td>
+          <td style="font-size:12px; max-width:140px;">${item.notes || '-'}</td>
+          <td style="font-size:12px; max-width:140px; font-weight:600;">${item.feedback || '-'}</td>
+          <td>
+            <span class="pill ${item.status === 'Completed' ? 'pill-green' : item.status === 'Enrolled' ? 'pill-purple' : item.status === 'Canceled' ? 'pill-rose' : 'pill-amber'}">${item.status}</span>
+          </td>
+          <td>
+            <button style="background:var(--primary-soft); color:var(--primary); border:0; border-radius:8px; padding:6px 12px; font-weight:800; font-size:11px;" onclick="openTrialDetail('${item.id}')">View Detail</button>
+          </td>
+        </tr>
+      `).join('');
+    } else if (activeSalesTab === 'enroll') {
+      const tbody = document.getElementById('enrollTableBody');
+      const filtered = mockSalesData.enroll.filter(item => {
+        const matchesSearch = item.student.toLowerCase().includes(search) || item.parent.toLowerCase().includes(search) || item.program.toLowerCase().includes(search);
+        const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
+        return matchesSearch && matchesStatus;
+      });
+
+      tbody.innerHTML = filtered.map(item => `
+        <tr>
+          <td>
+            <div class="student-profile-badge">
+              <div class="student-avatar">${item.student.slice(0, 2).toUpperCase()}</div>
+              <div>
+                <a class="student-name-link">${item.student}</a>
+                <div class="student-subinfo">Parent: ${item.parent}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-weight:750;"><span class="pill pill-teal">${item.program}</span></td>
+          <td><span class="pill pill-amber" style="font-size:11px;">${item.package}</span></td>
+          <td style="font-size:12px; font-weight:700; color:var(--dark); max-width:200px;">${item.session || '-'}</td>
+          <td style="font-weight:800; color:var(--rose); font-size:12px;">📅 ${item.validUntil || calculateValidity6Months(item.date)}</td>
+          <td>
+            <span class="pill ${item.status === 'Success Payment' || item.status === 'Active' ? 'pill-green' : 'pill-amber'}">${item.status}</span>
+          </td>
+          <td>
+            <button style="background:transparent; border:1px solid #E5E7EB; border-radius:8px; padding:4px 8px; font-weight:700; font-size:11px;" onclick="openManageEnrollment('${item.id}')">Manage ▾</button>
+          </td>
+        </tr>
+      `).join('');
+    } else if (activeSalesTab === 'rollover') {
+      const tbody = document.getElementById('rolloverTableBody');
+      const filtered = mockSalesData.rollover.filter(item => {
+        const matchesSearch = item.student.toLowerCase().includes(search) || (item.product && item.product.toLowerCase().includes(search)) || (item.course && item.course.toLowerCase().includes(search));
+        const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
+        return matchesSearch && matchesStatus;
+      });
+
+      tbody.innerHTML = filtered.map(item => `
+        <tr>
+          <td>
+            <div class="student-profile-badge">
+              <div class="student-avatar">${item.student.slice(0, 2).toUpperCase()}</div>
+              <div>
+                <a class="student-name-link">${item.student}</a>
+              </div>
+            </div>
+          </td>
+          <td><span class="pill pill-amber">${item.product || '12 Lesson Pack'}</span></td>
+          <td><span class="pill pill-teal">${item.course || 'Coding Track'}</span></td>
+          <td style="font-weight:850; color:var(--primary);">+${item.creditsAdded} Credits</td>
+          <td style="font-size:12px; font-weight:700; max-width:200px;">${item.session || 'Unassigned'}</td>
+          <td style="font-weight:800; color:var(--rose); font-size:12px;">📅 ${item.validUntil || calculateValidity6Months(item.dateAdded)}</td>
+          <td>
+            <span class="pill ${item.status === 'Success Payment' || item.status === 'Rolled Over' ? 'pill-green' : 'pill-amber'}">${item.status}</span>
+          </td>
+          <td>
+            <button style="background:var(--primary-soft); color:var(--primary); border:0; border-radius:8px; padding:5px 12px; font-weight:800; font-size:11px;" onclick="openProcessRolloverModal('${item.student}')">Refill / Edit</button>
+          </td>
+        </tr>
+      `).join('');
+    } else if (activeSalesTab === 'invoice') {
+      const tbody = document.getElementById('invoiceTableBody');
+      const filtered = mockSalesData.invoice.filter(item => {
+        const matchesSearch = item.id.toLowerCase().includes(search) || item.student.toLowerCase().includes(search) || item.parent.toLowerCase().includes(search) || item.program.toLowerCase().includes(search);
+        const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
+        return matchesSearch && matchesStatus;
+      });
+
+      tbody.innerHTML = filtered.map(item => `
+        <tr>
+          <td style="font-weight:800; color:var(--primary);">${item.id}</td>
+          <td>
+            <div class="student-profile-badge">
+              <div class="student-avatar">${item.student.slice(0, 2).toUpperCase()}</div>
+              <div>
+                <a class="student-name-link">${item.student}</a>
+                <div class="student-subinfo">Parent: ${item.parent}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-weight:700;">${item.program}</td>
+          <td style="font-weight:850; color:var(--dark);">${item.amount}</td>
+          <td style="font-weight:700;">${item.dueDate}</td>
+          <td>
+            <span class="pill ${item.status === 'Paid' ? 'pill-green' : 'pill-amber'}">${item.status}</span>
+          </td>
+          <td>
+            <button style="background:transparent; border:1px solid #E5E7EB; border-radius:8px; padding:4px 8px; font-weight:700; font-size:11px;" onclick="notify('Downloading invoice ${item.id}')">Download</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  // ROLLOVER MODAL LOGIC & AUTOFILL
+  function openProcessRolloverModal(preselectedStudent) {
+    populateProductDropdowns();
+    populateClassSessionDropdowns();
+
+    const selectEl = document.getElementById('rolloverStudentSelect');
+    if (!selectEl) return;
+
+    selectEl.innerHTML = '<option value="">-- Choose Active Kodecoon Student --</option>' + 
+      mockStudents.map(s => `<option value="${s.id}">${s.name} (${s.credits} Credits Remaining - Track: ${s.program})</option>`).join('');
+
+    if (preselectedStudent) {
+      const found = mockStudents.find(s => s.name === preselectedStudent);
+      if (found) {
+        selectEl.value = found.id;
+        autoFillRolloverStudent(found.id);
+      }
+    } else {
+      document.getElementById('rolloverCurrentCourse').value = '';
+      document.getElementById('rolloverCurrentCredits').value = '';
+    }
+
+    openModal('modalProcessRollover');
+  }
+
+  function autoFillRolloverStudent(studentId) {
+    const student = mockStudents.find(s => s.id === studentId);
+    if (student) {
+      document.getElementById('rolloverCurrentCourse').value = student.program;
+      document.getElementById('rolloverCurrentCredits').value = student.credits + ' Credits Left';
+      
+      const courseSelect = document.getElementById('rolloverCourseSelect');
+      if (courseSelect) {
+        for (let i = 0; i < courseSelect.options.length; i++) {
+          if (courseSelect.options[i].value.includes(student.program) || student.program.includes(courseSelect.options[i].text)) {
+            courseSelect.selectedIndex = i;
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  function autoFillRolloverCredits(prodKey) {
+    const input = document.getElementById('rolloverCreditsInput');
+    if (!input) return;
+    if (prodKey === '24_lesson') input.value = 24;
+    else if (prodKey === '12_lesson') input.value = 12;
+    else if (prodKey === '48_lesson') input.value = 48;
+    else if (prodKey === 'trial_pack') input.value = 1;
+  }
+
+  function saveProcessRollover() {
+    const studentSelect = document.getElementById('rolloverStudentSelect');
+    const studentId = studentSelect.value;
+    const studentObj = mockStudents.find(s => s.id === studentId);
+
+    if (!studentObj) {
+      notify('Please select a student from the Kodecoon list');
+      return;
+    }
+
+    const prodSelect = document.getElementById('rolloverProductSelect');
+    const prodObj = mockProducts.find(p => p.id === prodSelect.value);
+    const productName = prodObj ? `${prodObj.name} (${prodObj.credits} Credits - ${prodObj.price})` : '12 Lesson Type Based Coding';
+
+    const courseName = document.getElementById('rolloverCourseSelect').value;
+    const creditsToAdd = parseInt(document.getElementById('rolloverCreditsInput').value) || 12;
+    const sessionVal = document.getElementById('rolloverClassSessionSelect').value;
+    const payStatus = document.getElementById('rolloverPaymentStatus').value;
+    const currentDateStr = getFormattedCurrentDate();
+    const validityDateStr = calculateValidity6Months(currentDateStr);
+
+    mockSalesData.rollover.unshift({
+      id: 'R-' + Math.floor(300 + Math.random() * 700),
+      student: studentObj.name,
+      product: productName,
+      course: courseName,
+      creditsAdded: creditsToAdd,
+      session: sessionVal,
+      dateAdded: currentDateStr,
+      validUntil: validityDateStr,
+      status: payStatus
+    });
+
+    if (payStatus === 'Success Payment') {
+      studentObj.credits += creditsToAdd;
+      if (studentObj.credits > 3) studentObj.status = 'Active';
+    }
+
+    closeModal('modalProcessRollover');
+    notify(`Rollover processed! ${creditsToAdd} credits added (Valid 6 Mos: ${validityDateStr})`);
+    renderSalesView();
+  }
+
+  function autoFillCreditsFromProduct(prodVal) {
+    const credInput = document.getElementById('stdCredits');
+    if (!credInput) return;
+    if (prodVal === '24_lesson') credInput.value = 24;
+    else if (prodVal === '12_lesson') credInput.value = 12;
+    else if (prodVal === '48_lesson') credInput.value = 48;
+    else if (prodVal === 'trial_pack') credInput.value = 1;
+  }
+
+  function populateEnrollDropdownOptions() {
+    populateProductDropdowns();
+    populateClassSessionDropdowns();
+
+    const trialOptGroup = document.getElementById('trialCandidatesOptGroup');
+    const existingOptGroup = document.getElementById('existingStudentsOptGroup');
+    
+    const startDateInput = document.getElementById('enrollStartDate');
+    if (startDateInput) {
+      startDateInput.value = getFormattedCurrentDate();
+    }
+
+    if (!trialOptGroup || !existingOptGroup) return;
+
+    if (mockSalesData.trial && mockSalesData.trial.length > 0) {
+      trialOptGroup.innerHTML = mockSalesData.trial.map(t => 
+        `<option value="trial_${t.id}">Trial: ${t.student} (Parent: ${t.parent}) - Status: ${t.status}</option>`
+      ).join('');
+    } else {
+      trialOptGroup.innerHTML = `<option value="" disabled>-- No Trial Data --</option>`;
+    }
+
+    if (mockStudents && mockStudents.length > 0) {
+      existingOptGroup.innerHTML = mockStudents.map(s => 
+        `<option value="student_${s.id}">Student: ${s.name} (Program: ${s.program})</option>`
+      ).join('');
+    } else {
+      existingOptGroup.innerHTML = `<option value="" disabled>-- No Student Data --</option>`;
+    }
+  }
+
+  function autoFillStudentData(val) {
+    if (!val) return;
+
+    let studentName = '', parentName = '', phone = '', email = '', program = '';
+
+    if (val.startsWith('trial_')) {
+      const id = val.replace('trial_', '');
+      const t = mockSalesData.trial.find(item => item.id === id);
+      if (t) {
+        studentName = t.student;
+        parentName = t.parent;
+        phone = t.phone || '';
+        email = t.email || `${t.parent.toLowerCase().replace(/\s+/g, '.')}@gmail.com`;
+        program = t.program || 'Robotic Coder Basic';
+      }
+    } else if (val.startsWith('student_')) {
+      const id = val.replace('student_', '');
+      const s = mockStudents.find(item => item.id === id);
+      if (s) {
+        studentName = s.name;
+        parentName = s.parent;
+        phone = s.phone || '';
+        email = s.email || '';
+        program = s.program || 'Robotic Coder Basic';
+      }
+    }
+
+    document.getElementById('stdName').value = studentName;
+    document.getElementById('stdParent').value = parentName;
+    document.getElementById('stdPhone').value = phone;
+    document.getElementById('stdContact').value = email;
+    
+    const progSelect = document.getElementById('enrollProgramSelect');
+    if (progSelect) {
+      for (let i = 0; i < progSelect.options.length; i++) {
+        if (progSelect.options[i].value.includes(program) || program.includes(progSelect.options[i].text)) {
+          progSelect.selectedIndex = i;
+          break;
+        }
+      }
+    }
+
+    generateParentPassword();
+  }
+
+  function renderProductGrid() {
+    const grid = document.getElementById('productGrid');
+    if (!grid) return;
+
+    grid.innerHTML = mockProducts.map(prod => `
+      <div class="program-card">
+        <div class="program-icon" style="background:var(--amber-soft); color:#B45309;">${prod.icon}</div>
+        <h3 class="program-card-title">${prod.name}</h3>
+        <p class="program-card-desc">${prod.desc}</p>
+        <div style="font-size:18px; font-weight:850; color:var(--dark); margin-bottom:6px;">${prod.price}</div>
+        <div style="font-size:11px; font-weight:800; color:var(--rose); margin-bottom:12px;">📅 Valid 6 Months After Payment</div>
+        <div class="program-card-footer">
+          <span class="pill pill-amber">🪙 ${prod.credits} Credits</span>
+          <button style="background:var(--primary-soft); color:var(--primary); border:0; padding:6px 12px; border-radius:8px; font-weight:800; font-size:11px;" onclick="notify('Product package details edited')">Edit Package</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderProgramGrid() {
+    const grid = document.getElementById('programGrid');
+    if (!grid) return;
+
+    grid.innerHTML = mockPrograms.map(p => `
+      <div class="program-card" onclick="openRoadmapView('${p.id}')">
+        <div class="program-icon" style="background:var(--primary-soft); color:var(--primary);">${p.icon}</div>
+        <h3 class="program-card-title">${p.name}</h3>
+        <p class="program-card-desc">${p.desc}</p>
+        <div class="program-card-footer">
+          <span>${p.totalLevels} Level Tracks</span>
+          <span>View Details ➔</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function generateParentPassword() {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%';
+    let pwd = '';
+    for (let i = 0; i < 8; i++) {
+      pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    document.getElementById('stdParentPassword').value = pwd;
+  }
+
+  function openNewStudentModal() {
+    populateEnrollDropdownOptions();
+    openModal('modalAddStudent');
+  }
+
+  function saveNewTrial() {
+    const name = document.getElementById('trialStudentName').value;
+    const parent = document.getElementById('trialParentName').value;
+    const phone = document.getElementById('trialParentPhone').value;
+    const consultant = document.getElementById('trialConsultant').value;
+    const instructor = document.getElementById('trialInstructor').value;
+    const program = document.getElementById('trialProgram').value;
+    const date = document.getElementById('trialDate').value || getFormattedCurrentDate();
+    const time = document.getElementById('trialTime').value || '15:30 WIB';
+
+    if (!name || !parent) {
+      notify('Please fill out student and parent names');
+      return;
+    }
+
+    mockSalesData.trial.unshift({
+      id: 'T-' + Math.floor(100 + Math.random() * 900),
+      student: name,
+      age: document.getElementById('trialAge').value || '10 yrs',
+      parent: parent,
+      phone: phone || '+62 812-0000-000',
+      consultant: consultant,
+      instructor: instructor,
+      program: program,
+      date: date,
+      time: time,
+      background: 'Newly registered',
+      notes: 'Trial session scheduled',
+      feedback: 'Newly scheduled',
+      status: 'Scheduled'
+    });
+
+    closeModal('modalNewTrial');
+    notify('New trial class scheduled successfully!');
+    renderSalesView();
+  }
+
+  function handleSalesPrimaryAction() {
+    if (activeSalesTab === 'trial') {
+      openModal('modalNewTrial');
+    } else if (activeSalesTab === 'enroll') {
+      populateEnrollDropdownOptions();
+      openModal('modalAddStudent');
+    } else if (activeSalesTab === 'invoice') {
+      openModal('modalNewInvoice');
+    } else if (activeSalesTab === 'rollover') {
+      openProcessRolloverModal();
+    }
+  }
+
+  function openModal(modalId) {
+    const el = document.getElementById(modalId);
+    if (el) el.classList.add('show');
+  }
+
+  function closeModal(modalId) {
+    const el = document.getElementById(modalId);
+    if (el) el.classList.remove('show');
+  }
+
+  function openTrialDetail(id) {
+    activeTrialDetailId = id;
+    const trial = mockSalesData.trial.find(t => t.id === id);
+    if (!trial) return;
+
+    document.getElementById('trialDetailStudentName').innerText = trial.student;
+    document.getElementById('trialDetailSub').innerText = `ID: ${trial.id} · Parent: ${trial.parent}`;
+    document.getElementById('trialDetailStatusPill').innerText = trial.status;
+
+    document.getElementById('editTrialStudent').value = trial.student || '';
+    document.getElementById('editTrialAge').value = trial.age || '';
+    document.getElementById('editTrialParent').value = trial.parent || '';
+    document.getElementById('editTrialPhone').value = trial.phone || '';
+    document.getElementById('editTrialDate').value = trial.date || '';
+    document.getElementById('editTrialTime').value = trial.time || '';
+    document.getElementById('editTrialBackground').value = trial.background || '';
+    document.getElementById('editTrialNotes').value = trial.notes || '';
+    document.getElementById('editTrialStatus').value = trial.status || 'Scheduled';
+    document.getElementById('editTrialFeedback').value = trial.feedback || '';
+
+    if (document.getElementById('editTrialConsultant')) document.getElementById('editTrialConsultant').value = trial.consultant || 'Central Manager (Alexandra)';
+    if (document.getElementById('editTrialInstructor')) document.getElementById('editTrialInstructor').value = trial.instructor || 'Teacher - Kevin (Setiabudi)';
+    if (document.getElementById('editTrialProgram')) document.getElementById('editTrialProgram').value = trial.program || 'Python Starter';
+
+    document.querySelectorAll('.page-view').forEach(view => view.classList.remove('active-view'));
+    document.getElementById('view-TrialDetail').classList.add('active-view');
+  }
+
+  function openManageEnrollment(id) {
+    populateProductDropdowns();
+    populateClassSessionDropdowns();
+
+    const item = mockSalesData.enroll.find(e => e.id === id);
+    if (!item) return;
+
+    document.getElementById('editEnrollId').value = item.id;
+    document.getElementById('editEnrollStudent').value = item.student || '';
+    document.getElementById('editEnrollParent').value = item.parent || '';
+    document.getElementById('editEnrollEmail').value = item.email || '';
+    document.getElementById('editEnrollDate').value = item.date || '';
+    
+    const progSelect = document.getElementById('editEnrollProgram');
+    if (progSelect) {
+      for (let i = 0; i < progSelect.options.length; i++) {
+        if (item.program && progSelect.options[i].value.includes(item.program)) {
+          progSelect.selectedIndex = i;
+          break;
+        }
+      }
+    }
+
+    const paySelect = document.getElementById('editEnrollPaymentStatus');
+    if (paySelect) {
+      paySelect.value = item.status === 'Success Payment' || item.status === 'Active' ? 'Success Payment' : 'Pending Payment';
+    }
+
+    openModal('modalManageEnrollment');
+  }
+
+  function saveEnrollmentChanges() {
+    const id = document.getElementById('editEnrollId').value;
+    const item = mockSalesData.enroll.find(e => e.id === id);
+    if (item) {
+      item.student = document.getElementById('editEnrollStudent').value;
+      item.parent = document.getElementById('editEnrollParent').value;
+      item.email = document.getElementById('editEnrollEmail').value;
+      item.program = document.getElementById('editEnrollProgram').value;
+      
+      const pkgSelect = document.getElementById('editEnrollPackage');
+      const prodObj = mockProducts.find(p => p.id === pkgSelect.value);
+      item.package = prodObj ? `${prodObj.name} (${prodObj.credits} Credits - ${prodObj.price})` : pkgSelect.value;
+      
+      item.session = document.getElementById('editEnrollSession').value;
+      item.date = document.getElementById('editEnrollDate').value;
+      item.validUntil = calculateValidity6Months(item.date);
+      item.status = document.getElementById('editEnrollPaymentStatus').value;
+
+      notify('Enrolment data updated successfully');
+      closeModal('modalManageEnrollment');
+      renderSalesView();
+    }
+  }
+
+  function handleStatusChange(status) {
+    if (status === 'Enrolled') {
+      openModal('modalEnrolledAlert');
+    }
+  }
+
+  function saveTrialDetailChanges() {
+    if (!activeTrialDetailId) return;
+    const trial = mockSalesData.trial.find(t => t.id === activeTrialDetailId);
+    if (trial) {
+      trial.student = document.getElementById('editTrialStudent').value;
+      trial.age = document.getElementById('editTrialAge').value;
+      trial.parent = document.getElementById('editTrialParent').value;
+      trial.phone = document.getElementById('editTrialPhone').value;
+      trial.date = document.getElementById('editTrialDate').value;
+      trial.time = document.getElementById('editTrialTime').value;
+      trial.consultant = document.getElementById('editTrialConsultant').value;
+      trial.instructor = document.getElementById('editTrialInstructor').value;
+      trial.program = document.getElementById('editTrialProgram').value;
+      trial.background = document.getElementById('editTrialBackground').value;
+      trial.notes = document.getElementById('editTrialNotes').value;
+      trial.status = document.getElementById('editTrialStatus').value;
+      trial.feedback = document.getElementById('editTrialFeedback').value;
+
+      notify('Trial detail updated successfully');
+      setPage('Sales');
+    }
+  }
+
+  function saveNewStudent() {
+    const name = document.getElementById('stdName').value;
+    const parent = document.getElementById('stdParent').value;
+    const phone = document.getElementById('stdPhone').value;
+    const email = document.getElementById('stdContact').value;
+    
+    const programSelect = document.getElementById('enrollProgramSelect');
+    const program = programSelect ? programSelect.value : 'Robotic Coder Basic';
+
+    const productSelect = document.getElementById('enrollProductSelect');
+    const productKey = productSelect ? productSelect.value : '24_lesson';
+    const prodObj = mockProducts.find(p => p.id === productKey);
+    const packageName = prodObj ? `${prodObj.name} (${prodObj.credits} Credits - ${prodObj.price})` : '24 Lesson Type Based Coding';
+
+    const credits = parseInt(document.getElementById('stdCredits').value) || 24;
+    const startDate = document.getElementById('enrollStartDate').value || getFormattedCurrentDate();
+    const validUntilDate = calculateValidity6Months(startDate);
+    const sessionVal = document.getElementById('enrollClassSessionSelect').value;
+    const paymentStatus = document.getElementById('enrollPaymentStatus').value || 'Pending Payment';
+
+    if (!name || !parent) {
+      notify('Please fill out student and parent details');
+      return;
+    }
+
+    mockSalesData.enroll.unshift({
+      id: 'E-' + Math.floor(200 + Math.random() * 800),
+      student: name,
+      parent: parent,
+      email: email,
+      program: program,
+      package: packageName,
+      session: sessionVal,
+      date: startDate,
+      validUntil: validUntilDate,
+      status: paymentStatus
+    });
+
+    mockStudents.unshift({
+      id: 'S-' + Math.floor(10 + Math.random() * 90),
+      name: name,
+      parent: parent,
+      email: email,
+      phone: phone,
+      program: program,
+      credits: credits,
+      status: 'Active'
+    });
+
+    closeModal('modalAddStudent');
+    notify(`Student ${name} enrolled successfully! Valid until ${validUntilDate}`);
+    renderSalesView();
+    renderStudentsTable();
+  }
+
+  function renderStudentsTable() {
+    const tbody = document.getElementById('studentsTableBody');
+    if (!tbody) return;
+
+    const search = (document.getElementById('studentSearchInput')?.value || '').toLowerCase();
+    const filterProg = document.getElementById('programFilter')?.value || 'ALL';
+
+    const filtered = mockStudents.filter(s => {
+      const matchesSearch = s.name.toLowerCase().includes(search) || s.parent.toLowerCase().includes(search) || s.id.toLowerCase().includes(search);
+      const matchesProg = filterProg === 'ALL' || s.program.includes(filterProg);
+      return matchesSearch && matchesProg;
+    });
+
+    document.getElementById('totalStudentsStat').innerText = mockStudents.length;
+    document.getElementById('totalCreditsStat').innerText = mockStudents.reduce((acc, s) => acc + s.credits, 0);
+
+    tbody.innerHTML = filtered.map(s => `
+      <tr>
+        <td>
+          <div class="student-profile-badge">
+            <div class="student-avatar">${s.name.slice(0, 2).toUpperCase()}</div>
+            <div>
+              <a class="student-name-link">${s.name}</a>
+              <div class="student-subinfo">ID: ${s.id}</div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div style="font-weight:750;">${s.parent}</div>
+          <div style="font-size:11px; color:var(--muted);">${s.phone}</div>
+        </td>
+        <td><span class="pill pill-teal">${s.program}</span></td>
+        <td style="font-weight:850; color:${s.credits <= 3 ? 'var(--rose)' : 'var(--primary)'}">${s.credits} Credits</td>
+        <td><span class="pill ${s.credits <= 3 ? 'pill-rose' : 'pill-green'}">${s.credits <= 3 ? 'Low Credits' : 'Active'}</span></td>
+        <td>
+          <button style="background:var(--primary-soft); color:var(--primary); border:0; border-radius:8px; padding:5px 12px; font-weight:800; font-size:11px;" onclick="openProcessRolloverModal('${s.name}')">Refill Credits</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function notify(msg) {
+    const t = document.getElementById('toast');
+    if (!t) return;
+    t.innerText = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // INITIAL SETUP
+  window.addEventListener('DOMContentLoaded', () => {
+    populateProductDropdowns();
+    populateClassSessionDropdowns();
+    renderSalesView();
+    renderStudentsTable();
+    renderProductGrid();
+    renderProgramGrid();
+  });
+</script>
+</body>
+</html>

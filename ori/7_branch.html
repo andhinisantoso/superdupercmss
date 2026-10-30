@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<title>Education Super CMS — Branch Financials, Expenses & P&L Report</title>
+<style>
+  :root {
+    --background:#F3F4F6; --card:#FFFFFF; --foreground:#111827; --muted:#6B7280;
+    --primary:#0C8C8E; --primary-soft:#DDF3F1; --teal:#0C8C8E; --teal-soft:#DDF3F1;
+    --orange:#F4B73D; --orange-soft:#FFF4D6; --blue:#133242; --blue-soft:#E2EBEF;
+    --rose:#E11D48; --rose-soft:#FFE4E6; --green:#16A34A; --green-soft:#DCFCE7;
+    --amber:#B77908; --amber-soft:#FFF0C2; --purple:#7C3AED; --purple-soft:#F3E8FF;
+    --line:#E5EAEC; --dark:#133242;
+    --shadow:0 20px 40px -10px rgba(17,24,39,.08); --radius:24px;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--background); color:var(--foreground); font-family:"Plus Jakarta Sans",Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+  button,select,input,textarea { font:inherit; }
+  button { cursor:pointer; }
+  
+  .app { min-height:100vh; display:grid; grid-template-columns:248px minmax(0,1fr); gap:22px; padding:20px; max-width:1720px; margin:auto; transition:grid-template-columns .22s ease,gap .22s ease; }
+  .app.sidebar-collapsed { grid-template-columns:76px minmax(0,1fr); gap:18px; }
+  
+  /* SIDEBAR STYLES */
+  .sidebar { background:#fff; border-radius:30px; padding:22px 14px; box-shadow:var(--shadow); display:flex; flex-direction:column; min-height:calc(100vh - 40px); }
+  .brand { display:flex; align-items:center; gap:11px; padding:4px 7px 26px; position:relative; }
+  .brand-copy { min-width:0; }
+  .collapse-btn { margin-left:auto;flex-shrink:0;width:28px;height:28px;border:1px solid var(--line);border-radius:99px;background:#fff;color:#133242;font-size:16px;line-height:1;display:grid;place-items:center;transition:0.2s ease; }
+  .sidebar-collapsed .brand { justify-content:center;padding:4px 0 26px;flex-wrap:wrap; }
+  .sidebar-collapsed .brand-copy,.sidebar-collapsed .nav-label,.sidebar-collapsed .nav button .nav-text,.sidebar-collapsed .nav-count,.sidebar-collapsed .nav-arrow,.sidebar-collapsed .help-card,.sidebar-collapsed .profile-copy,.sidebar-collapsed .dots { display:none; }
+  .sidebar-collapsed .collapse-btn { margin:8px auto 0;transform:rotate(180deg); }
+  .sidebar-collapsed .nav button { justify-content:center;padding:12px 0;gap:0; }
+  .sidebar-collapsed .nav-icon { width:auto;font-size:18px; }
+  .sidebar-collapsed .sidebar { padding-left:10px;padding-right:10px; }
+  .sidebar-collapsed .nav-item-group .nav-sub { display:none !important; }
+  .brand-mark { width:40px;height:40px;border-radius:15px;background:linear-gradient(135deg,#0C8C8E,#133242);display:grid;place-items:center;color:#fff;font-weight:900;font-size:19px;box-shadow:0 8px 18px #0C8C8E33; }
+  .brand-name { font-weight:800; letter-spacing:-.5px; font-size:17px; }
+  .brand-sub { font-size:11px;color:var(--muted);margin-top:2px; }
+  .nav-label { font-size:10px;letter-spacing:1.5px;font-weight:800;color:#9CA3AF;padding:15px 13px 8px; }
+  .nav { display:flex;flex-direction:column;gap:5px; }
+  .nav button { border:0;background:transparent;color:#6B7280;padding:12px 13px;border-radius:13px;text-align:left;display:flex;align-items:center;gap:12px;font-weight:650;font-size:13px;transition:.15s;white-space:nowrap;width:100%; }
+  .nav button:hover { background:#F9FAFB;color:var(--foreground); }
+  .nav button.active { color:var(--primary);background:var(--primary-soft);font-weight:800; }
+  .nav-icon { width:20px;text-align:center;font-size:16px; }
+
+  main { min-width:0;padding:4px 4px 28px; }
+  .topbar { display:flex;align-items:center;justify-content:space-between;gap:16px;margin:2px 0 24px; }
+  .crumb { color:var(--muted);font-size:12px;margin-bottom:4px; }
+  .page-title { font-size:26px;letter-spacing:-0.8px;font-weight:850;margin:0; }
+  .top-actions { display:flex;align-items:center;gap:12px; }
+  .branch-badge { background:#fff;border:1px solid #E5E7EB;border-radius:999px;padding:8px 16px;font-size:12px;font-weight:800;color:#133242;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px #11182705; }
+  .branch-badge select { border:0; outline:0; background:transparent; font-weight:800; color:var(--primary); cursor:not-allowed; opacity: 0.9; }
+  
+  .icon-btn { width:42px;height:42px;border:0;background:#fff;border-radius:50%;position:relative;font-size:17px;box-shadow:0 4px 14px #11182705;display:grid;place-items:center;color:#374151;transition:.15s; }
+  .icon-btn:hover { background:#F9FAFB; }
+  .notify-dot { position:absolute;width:9px;height:9px;background:var(--rose);border:2px solid #fff;border-radius:50%;top:7px;right:7px; }
+
+  .profile-btn { display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #EEF0F4;border-radius:999px;padding:5px 12px 5px 6px;cursor:pointer;box-shadow:0 4px 14px #11182705; }
+  .profile-btn .avatar-mini { width:32px;height:32px;border-radius:50%;background:#0C8C8E;color:#fff;display:grid;place-items:center;font-weight:800;font-size:11px; }
+  .profile-btn .user-name { font-size:12px;font-weight:800;color:#111827; }
+
+  .card { background:var(--card);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);min-width:0; }
+  .pill { display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap; }
+  .pill:before { content:"";width:6px;height:6px;border-radius:50%;background:currentColor; }
+  .pill-rose { background:var(--rose-soft);color:#BE123C; }
+  .pill-amber { background:var(--amber-soft);color:#B45309; }
+  .pill-teal { background:var(--primary-soft);color:#0C686D; }
+  .pill-green { background:var(--green-soft);color:#16A34A; }
+  .pill-gray { background:#F3F4F6;color:#6B7280; }
+
+  /* Subview page container */
+  .page-view { display:none; }
+  .page-view.active-view { display:block; }
+
+  /* CONTROLS & CONTROLS BAR */
+  .schedule-controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin-bottom:22px; background:#fff; padding:16px 20px; border-radius:24px; box-shadow:var(--shadow); }
+  .filter-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:1; }
+  .filter-select { border:1px solid var(--line); background:#F8FAFC; padding:9px 14px; border-radius:14px; font-size:12px; font-weight:700; color:var(--foreground); outline:0; }
+  .filter-select:disabled { cursor: not-allowed; opacity: 0.8; background: #F1F5F9; }
+
+  /* TABLES */
+  .students-table-container { background:#fff; border-radius:24px; box-shadow:var(--shadow); overflow-x:auto; border:1px solid #EDF1F5; }
+  .students-table { width:100%; border-collapse:collapse; text-align:left; font-size:13px; }
+  .students-table th { background:#F8FAFC; padding:16px 16px; font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid #E5E7EB; white-space:nowrap; }
+  .students-table td { padding:16px 16px; border-bottom:1px solid #F3F4F6; color:#374151; vertical-align:middle; }
+  .students-table tr:hover { background:#F9FAFB; }
+
+  /* BUTTON ACTION STYLES */
+  .btn-action-edit { background:#F0FDFA; color:#0D9488; border:1px solid #CCFBF1; border-radius:8px; padding:5px 10px; font-size:11px; font-weight:700; transition:0.15s; }
+  .btn-action-edit:hover { background:#0D9488; color:#fff; }
+  .btn-action-delete { background:#FFF1F2; color:#E11D48; border:1px solid #FFE4E6; border-radius:8px; padding:5px 10px; font-size:11px; font-weight:700; margin-left:4px; transition:0.15s; }
+  .btn-action-delete:hover { background:#E11D48; color:#fff; }
+
+  /* REPORT DASHBOARD CUSTOM STYLES */
+  .metrics-grid-4 { display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap:16px; margin-bottom:20px; }
+  .kpi-card { background:#fff; border-radius:20px; padding:20px; box-shadow:var(--shadow); border:1px solid #EDF1F5; display:flex; flex-direction:column; justify-content:space-between; }
+  .kpi-title { font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; }
+  .kpi-value { font-size:26px; font-weight:900; color:var(--dark); letter-spacing:-0.5px; }
+  .kpi-subtext { font-size:11px; font-weight:700; color:var(--muted); margin-top:6px; display:flex; align-items:center; gap:4px; }
+  .kpi-subtext.positive { color:var(--green); }
+  .kpi-subtext.negative { color:var(--rose); }
+
+  /* MODAL PREVIEW & TOAST */
+  .modal-overlay { position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(17,24,39,0.5); display:none; place-items:center; z-index:1300; backdrop-filter:blur(3px); }
+  .modal-overlay.show { display:grid; }
+  .modal-card { background:#fff; border-radius:24px; padding:26px; width:92%; max-width:540px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); position:relative; max-height:90vh; overflow-y:auto; }
+  .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; border-bottom:1px solid #F3F4F6; padding-bottom:12px; }
+  .modal-title { font-size:18px; font-weight:850; color:var(--dark); margin:0; }
+  .modal-close { border:0; background:transparent; font-size:20px; color:var(--muted); cursor:pointer; }
+  
+  .form-group { margin-bottom:14px; }
+  .form-group label { display:block; font-size:12px; font-weight:800; color:var(--dark); margin-bottom:6px; }
+  .form-group input, .form-group select, .form-group textarea { width:100%; border:1px solid var(--line); border-radius:12px; padding:10px 14px; font-size:13px; outline:0; background:#F8FAFC; }
+
+  .btn-primary { background:var(--primary); color:#fff; border:0; padding:11px 20px; border-radius:14px; font-weight:800; font-size:13px; transition:.15s; }
+  .btn-primary:hover { opacity:0.9; }
+
+  .toast { position:fixed;right:24px;bottom:24px;background:#111827;color:#fff;padding:13px 19px;border-radius:15px;box-shadow:var(--shadow);font-size:13px;font-weight:700;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:2000; }
+  .toast.show { opacity:1;transform:translateY(0); }
+
+  /* EXPORT / PRINT CLEAN SPECIFIC STYLES */
+  @media print {
+    body { background: #fff !important; }
+    .sidebar, .topbar, .schedule-controls, .no-print, .modal-overlay, .btn-action-edit, .btn-action-delete { display: none !important; }
+    .app { display: block !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; }
+    main { padding: 0 !important; }
+    .card, .kpi-card, .students-table-container { box-shadow: none !important; border: 1px solid #E5E7EB !important; page-break-inside: avoid; }
+    .page-view { display: block !important; }
+    #view-Performance, #view-Generic { display: none !important; }
+    #view-Reports { display: block !important; }
+    .print-only-header { display: block !important; margin-bottom: 20px; border-bottom: 2px solid #0C8C8E; padding-bottom: 12px; }
+  }
+  .print-only-header { display: none; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">K</div>
+      <div class="brand-copy">
+        <div class="brand-name">Kodecoon</div>
+        <div class="brand-sub">Education Super CMS</div>
+      </div>
+      <button class="collapse-btn" id="sidebarToggle" aria-label="Collapse sidebar" onclick="toggleSidebar()">‹</button>
+    </div>
+    <div class="nav-label">WORKSPACE</div>
+    <nav class="nav" id="mainNav">
+      <button data-page="Dashboard" onclick="setPage('Dashboard')"><span class="nav-icon">▦</span><span class="nav-text">Dashboard</span></button>
+      <button data-page="Schedule" onclick="setPage('Schedule')"><span class="nav-icon">📅</span><span class="nav-text">Schedule</span></button>
+      <button data-page="Students" onclick="setPage('Students')"><span class="nav-icon">🎓</span><span class="nav-text">Students</span></button>
+      <button data-page="Products" onclick="setPage('Products')"><span class="nav-icon">📦</span><span class="nav-text">Products</span></button>
+      <button data-page="Program" onclick="setPage('Program')"><span class="nav-icon">📚</span><span class="nav-text">Program</span></button>
+
+      <!-- Updated Menu Label: "Branch" -->
+      <button class="active" data-page="Reports" onclick="setPage('Reports')"><span class="nav-icon">🏢</span><span class="nav-text">Branch</span></button>
+      <button data-page="Performance" onclick="setPage('Performance')"><span class="nav-icon">📈</span><span class="nav-text">Performance</span></button>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div>
+        <div class="crumb">Workspace / <span id="crumbPage">Branch</span></div>
+        <h1 class="page-title" id="pageTitle">Branch Financial & Operations Report</h1>
+      </div>
+      <div class="top-actions">
+        <div class="branch-badge">
+          <i>📍 Branch:</i>
+          <!-- Locked to Setiabudi only -->
+          <select id="topbarBranchSelect" disabled title="Selected branch is fixed to Setiabudi">
+            <option value="Setiabudi" selected>Setiabudi (Jakarta)</option>
+          </select>
+        </div>
+        <button class="icon-btn" onclick="notify('Notifications: 2 spending requests pending approval.')">🔔<span class="notify-dot"></span></button>
+        <div class="profile-menu-container">
+          <div class="profile-btn">
+            <div class="avatar-mini">AR</div>
+            <span class="user-name">Alexandra</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- PRINT / EXPORT DOCUMENT HEADER -->
+    <div class="print-only-header">
+      <h2 style="margin:0; color:#0C8C8E; font-size:24px; font-weight:900;">KODECOON ACADEMY INDONESIA</h2>
+      <p style="margin:4px 0 0 0; font-size:12px; color:#4B5563;" id="printHeaderSub">Official Setiabudi Branch Profitability & Expense Statement — October 2026</p>
+    </div>
+
+    <!-- PAGE VIEW: BRANCH REPORTS, SPENDING & PROFITABILITY -->
+    <div class="page-view active-view" id="view-Reports">
+      
+      <!-- TOP BANNER: PROFIT & LOSS SUMMARY -->
+      <div style="background:linear-gradient(135deg, #133242 0%, #0C8C8E 100%); border-radius:24px; padding:24px; color:#fff; display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:20px; align-items:center; margin-bottom:22px; box-shadow:var(--shadow);">
+        <div>
+          <div style="font-size:11px; font-weight:800; color:#A5F3FC; text-transform:uppercase; letter-spacing:1px;">Branch Revenue</div>
+          <div style="font-size:26px; font-weight:900; color:#38BDF8; margin-top:4px;" id="bannerRevenue">Rp 84,000,000</div>
+          <div style="font-size:11px; color:#E0F2FE; margin-top:2px;">Gross tuition & enrollment sales</div>
+        </div>
+
+        <div>
+          <div style="font-size:11px; font-weight:800; color:#A5F3FC; text-transform:uppercase; letter-spacing:1px;">Total Branch Expenses (OpEx)</div>
+          <div style="font-size:26px; font-weight:900; color:#FCA5A5; margin-top:4px;" id="bannerExpense">Rp 51,200,000</div>
+          <div style="font-size:11px; color:#E0F2FE; margin-top:2px;">Salaries, Rent, Assets & Ops</div>
+        </div>
+
+        <div>
+          <div style="font-size:11px; font-weight:800; color:#A5F3FC; text-transform:uppercase; letter-spacing:1px;">Net Profit</div>
+          <div style="font-size:26px; font-weight:900; color:#4ADE80; margin-top:4px;" id="bannerProfit">Rp 32,800,000</div>
+          <div style="font-size:11px; color:#E0F2FE; margin-top:2px;" id="bannerMargin">Margin: +39.0% Profit</div>
+        </div>
+
+        <div>
+          <div style="font-size:11px; font-weight:800; color:#A5F3FC; text-transform:uppercase; letter-spacing:1px;">Branch Health Status</div>
+          <div style="margin-top:6px;" id="bannerStatusPill">
+            <span class="pill pill-green" style="font-size:13px; padding:6px 14px;">High Profitability</span>
+          </div>
+          <div style="font-size:11px; color:#E0F2FE; margin-top:4px;">Self-sustaining branch model</div>
+        </div>
+      </div>
+
+      <!-- HEADER CONTROLS BAR -->
+      <section class="schedule-controls">
+        <div class="filter-bar">
+          <div style="font-size:13px; font-weight:800; color:var(--dark); display:flex; align-items:center; gap:8px;">
+            <span style="color:var(--primary);">📅 Period:</span>
+            <select class="filter-select" id="reportPeriodSelect" onchange="renderReportData()">
+              <option value="Oct 2026">October 2026 (Current Month)</option>
+              <option value="Sep 2026">September 2026</option>
+              <option value="Q3 2026">Q3 2026 Full Summary</option>
+            </select>
+          </div>
+          <div style="font-size:13px; font-weight:800; color:var(--dark); display:flex; align-items:center; gap:8px;">
+            <span style="color:var(--primary);">🏢 Selected Branch:</span>
+            <!-- Locked Branch Filter -->
+            <select class="filter-select" id="reportBranchFilter" disabled title="Selected branch is fixed to Setiabudi">
+              <option value="Setiabudi" selected>Setiabudi Branch</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button style="background:var(--primary); border:0; border-radius:14px; padding:10px 18px; font-weight:800; font-size:12px; color:#fff; display:flex; align-items:center; gap:6px; box-shadow:0 4px 12px rgba(12,140,142,0.25);" onclick="openAddExpenseModal()">
+            <span>➕</span> Record New Spending
+          </button>
+          <button style="background:#fff; border:1px solid #E5E7EB; border-radius:14px; padding:10px 16px; font-weight:800; font-size:12px; color:var(--dark); display:flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(0,0,0,0.04);" onclick="exportCSV()">
+            <span>📊</span> Export CSV
+          </button>
+          <button style="background:#fff; border:1px solid #E5E7EB; border-radius:14px; padding:10px 16px; font-weight:800; font-size:12px; color:var(--dark); display:flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(0,0,0,0.04);" onclick="window.print()">
+            <span>🖨️</span> Print / Export PDF
+          </button>
+        </div>
+      </section>
+
+      <!-- KPI METRICS SUMMARY -->
+      <div class="metrics-grid-4">
+        <div class="kpi-card" style="border-left:4px solid var(--primary);">
+          <div class="kpi-title">Employee Payroll Expense</div>
+          <div class="kpi-value" id="kpiSalary">Rp 32,500,000</div>
+          <div class="kpi-subtext"><span>👥</span> Includes Teachers & Branch Staff</div>
+        </div>
+
+        <div class="kpi-card" style="border-left:4px solid var(--amber);">
+          <div class="kpi-title">Facility & Fixed OpEx</div>
+          <div class="kpi-value" id="kpiFacility">Rp 12,000,000</div>
+          <div class="kpi-subtext"><span>🏠</span> Rent, Electricity, Internet</div>
+        </div>
+
+        <div class="kpi-card" style="border-left:4px solid var(--rose);">
+          <div class="kpi-title">Marketing Expense</div>
+          <div class="kpi-value" id="kpiMarketing">Rp 3,500,000</div>
+          <div class="kpi-subtext"><span>📣</span> Digital Ads & Campaigns</div>
+        </div>
+
+        <div class="kpi-card" style="border-left:4px solid var(--purple);">
+          <div class="kpi-title">Asset & Equipment Purchases</div>
+          <div class="kpi-value" id="kpiAssets">Rp 3,200,000</div>
+          <div class="kpi-subtext"><span>💻</span> Class Tools, Hardware & Office Stock</div>
+        </div>
+      </div>
+
+      <!-- MAIN TABLE: BRANCH SPENDING & EXPENSE BREAKDOWN -->
+      <div class="card" style="margin-bottom:22px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h3 style="font-size:16px; font-weight:850; margin:0; color:var(--dark);">Branch Expense & Spending Breakdown</h3>
+            <p style="font-size:12px; color:var(--muted); margin:3px 0 0 0;">All recorded expenditure items. Note: Payroll is system-locked and cannot be modified.</p>
+          </div>
+          <span class="pill pill-rose" id="spendingCountPill">6 Spending Items</span>
+        </div>
+
+        <div class="students-table-container">
+          <table class="students-table" id="spendingTable">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Expense Item / Purpose</th>
+                <th>Recipients / Staff</th>
+                <th>Date</th>
+                <th>Amount (IDR)</th>
+                <th>Status</th>
+                <th style="text-align:center;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="spendingTableBody">
+              <!-- Dynamically Populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- EMPLOYEE PAYROLL & SALARY DISTRIBUTION TABLE (READ ONLY) -->
+      <div class="card" style="margin-bottom:22px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <h3 style="font-size:16px; font-weight:850; margin:0; color:var(--dark);">Branch Employee Salaries & Commissions Breakdown</h3>
+              <span class="pill pill-gray" style="font-size:10px;">🔒 Locked / Read-Only</span>
+            </div>
+            <p style="font-size:12px; color:var(--muted); margin:3px 0 0 0;">Monthly compensation paid to teachers and local branch personnel (Central Manager / Teacher view only)</p>
+          </div>
+          <span class="pill pill-teal">Staff Payroll</span>
+        </div>
+
+        <div class="students-table-container">
+          <table class="students-table">
+            <thead>
+              <tr>
+                <th>Employee Name</th>
+                <th>Role / Title</th>
+                <th>Base Salary</th>
+                <th>Teaching / Trial Bonus</th>
+                <th>Total Payout</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="salaryTableBody">
+              <!-- Dynamically Populated (Read-Only) -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- PAGE VIEW: PERFORMANCE & CENTRAL MANAGER ACHIEVEMENTS -->
+    <div class="page-view" id="view-Performance">
+      <div class="card" style="padding:30px;">
+        <h2>Performance Evaluation</h2>
+        <p style="color:var(--muted); font-size:13px;">Branch manager appraisals and key achievement metrics are tracked here.</p>
+      </div>
+    </div>
+
+    <!-- GENERIC PLACEHOLDER VIEW -->
+    <div class="page-view" id="view-Generic">
+      <div class="card" style="text-align:center; padding:60px 20px;">
+        <div style="font-size:48px; margin-bottom:12px;">🏢</div>
+        <h2 style="font-size:20px; font-weight:850; color:var(--dark);" id="genericTitle">Module View</h2>
+        <p style="color:var(--muted); font-size:13px; max-width:400px; margin:8px auto 20px;">This module is configured for full branch administrative access.</p>
+        <button style="background:var(--primary); color:#fff; border:0; padding:10px 22px; border-radius:12px; font-weight:800; font-size:12px;" onclick="setPage('Reports')">Return to Branch Reports</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL: ADD / EDIT EXPENSE ITEM -->
+<div class="modal-overlay" id="expenseModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modalTitle">Record New Branch Spending</h3>
+      <button class="modal-close" onclick="closeExpenseModal()">✕</button>
+    </div>
+    <form onsubmit="submitExpense(event)">
+      <input type="hidden" id="editIndex" value="-1" />
+      
+      <div class="form-group">
+        <label>Branch Location</label>
+        <select id="expBranch" class="filter-select" style="width:100%;" disabled>
+          <option value="Setiabudi" selected>Setiabudi</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Category</label>
+        <select id="expCategory" class="filter-select" style="width:100%;" required>
+          <option value="Facility & Rent">Facility & Rent</option>
+          <option value="Marketing">Marketing</option>
+          <option value="Asset Purchases">Asset Purchases</option>
+          <option value="Operations">Operations</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Expense Description / Purpose</label>
+        <input type="text" id="expDesc" placeholder="e.g. Purchase of 5 new STEM Robotics Kits" required />
+      </div>
+
+      <div class="form-group">
+        <label>Recipient / Vendor / Employee</label>
+        <input type="text" id="expRecipient" placeholder="e.g. Tokopedia / Maya Lestari" required />
+      </div>
+
+      <div class="form-group">
+        <label>Amount (IDR)</label>
+        <input type="number" id="expAmount" placeholder="e.g. 2500000" required />
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+        <button type="button" style="background:#F3F4F6; border:0; padding:11px 18px; border-radius:12px; font-weight:700;" onclick="closeExpenseModal()">Cancel</button>
+        <button type="submit" class="btn-primary" id="modalSubmitBtn">Save Expense</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast">Notification message</div>
+
+<script>
+  // SINGLE BRANCH DATA STRUCTURE FIXED TO SETIABUDI
+  const branchData = {
+    Setiabudi: {
+      revenue: 84000000,
+      spending: [
+        { id: 1, cat: "Employee Salary", desc: "Monthly Instructor & Staff Payroll", recipient: "4 Teachers + 1 Admin", date: "Oct 25, 2026", amount: 32500000, status: "Paid", locked: true },
+        { id: 2, cat: "Facility & Rent", desc: "Monthly Branch Building Rent", recipient: "Setiabudi Realty Group", date: "Oct 01, 2026", amount: 10000000, status: "Paid", locked: false },
+        { id: 3, cat: "Facility & Rent", desc: "High-Speed Wi-Fi & Electricity", recipient: "Telkom & PLN", date: "Oct 05, 2026", amount: 2000000, status: "Paid", locked: false },
+        { id: 4, cat: "Marketing", desc: "Meta & Instagram Local Targeted Ads", recipient: "Meta Platforms", date: "Oct 12, 2026", amount: 3500000, status: "Paid", locked: false },
+        { id: 5, cat: "Asset Purchases", desc: "Replacement Tablets & Coding Kits", recipient: "Erajaya Retail", date: "Oct 15, 2026", amount: 2200000, status: "Paid", locked: false },
+        { id: 6, cat: "Operations", desc: "Office Stationeries & Pantry Stock", recipient: "Grand Lucky", date: "Oct 18, 2026", amount: 1000000, status: "Paid", locked: false }
+      ],
+      salaries: [
+        { name: "Maya Lestari", role: "Senior Instructor", base: 7000000, bonus: 2500000, total: 9500000, status: "Paid" },
+        { name: "Dewi Anggraini", role: "Coding Instructor", base: 6500000, bonus: 2000000, total: 8500000, status: "Paid" },
+        { name: "Arif Hidayat", role: "STEM Specialist", base: 6500000, bonus: 2000000, total: 8500000, status: "Paid" },
+        { name: "Alexandra R.", role: "Branch Admin & Lead", base: 5000000, bonus: 1000000, total: 6000000, status: "Paid" }
+      ]
+    }
+  };
+
+  const activeBranch = "Setiabudi";
+  let currentActivePage = 'Reports';
+
+  function formatIDR(amount) {
+    return 'Rp ' + amount.toLocaleString('id-ID');
+  }
+
+  function renderReportData() {
+    const data = branchData[activeBranch];
+    if (!data) return;
+
+    // Calculate Totals
+    const totalRevenue = data.revenue;
+    const totalSpending = data.spending.reduce((acc, curr) => acc + curr.amount, 0);
+    const netProfit = totalRevenue - totalSpending;
+    const marginPercent = Math.round((netProfit / totalRevenue) * 100);
+
+    // Header & Banners
+    document.getElementById('printHeaderSub').innerText = `Official Setiabudi Branch Profitability & Expense Statement — October 2026`;
+    document.getElementById('bannerRevenue').innerText = formatIDR(totalRevenue);
+    document.getElementById('bannerExpense').innerText = formatIDR(totalSpending);
+    document.getElementById('bannerProfit').innerText = formatIDR(netProfit);
+
+    const marginEl = document.getElementById('bannerMargin');
+    const pillEl = document.getElementById('bannerStatusPill');
+
+    if (netProfit > 0) {
+      marginEl.innerText = `Margin: +${marginPercent}% Profit`;
+      marginEl.style.color = '#E0F2FE';
+      pillEl.innerHTML = `<span class="pill pill-green" style="font-size:13px; padding:6px 14px;">Profitable (${marginPercent}%)</span>`;
+    } else if (netProfit === 0) {
+      marginEl.innerText = `Breakeven Result`;
+      pillEl.innerHTML = `<span class="pill pill-amber" style="font-size:13px; padding:6px 14px;">Breakeven</span>`;
+    } else {
+      marginEl.innerText = `Margin: ${marginPercent}% Loss`;
+      pillEl.innerHTML = `<span class="pill pill-rose" style="font-size:13px; padding:6px 14px;">Operating Loss</span>`;
+    }
+
+    // Category KPI Calculations
+    let salaryTotal = 0, facilityTotal = 0, marketingTotal = 0, assetTotal = 0;
+    data.spending.forEach(item => {
+      const cat = item.cat.toLowerCase();
+      if (cat.includes('salary')) salaryTotal += item.amount;
+      else if (cat.includes('facility')) facilityTotal += item.amount;
+      else if (cat.includes('marketing')) marketingTotal += item.amount;
+      else if (cat.includes('asset')) assetTotal += item.amount;
+      else assetTotal += item.amount; // Operations/Equipment fallback into operational assets
+    });
+
+    if (document.getElementById('kpiSalary')) document.getElementById('kpiSalary').innerText = formatIDR(salaryTotal);
+    if (document.getElementById('kpiFacility')) document.getElementById('kpiFacility').innerText = formatIDR(facilityTotal);
+    if (document.getElementById('kpiMarketing')) document.getElementById('kpiMarketing').innerText = formatIDR(marketingTotal);
+    if (document.getElementById('kpiAssets')) document.getElementById('kpiAssets').innerText = formatIDR(assetTotal);
+
+    // Render Spending Table
+    const spendingTableBody = document.getElementById('spendingTableBody');
+    spendingTableBody.innerHTML = '';
+    document.getElementById('spendingCountPill').innerText = `${data.spending.length} Items`;
+
+    data.spending.forEach((item, index) => {
+      const tr = document.createElement('tr');
+      
+      // Determine Action Column: "Monthly Instructor & Staff Payroll" is LOCKED
+      let actionHtml = '';
+      if (item.locked || item.desc === "Monthly Instructor & Staff Payroll") {
+        actionHtml = `<span class="pill pill-gray" style="font-size:10px;" title="Payroll items cannot be edited">🔒 Fixed Payroll</span>`;
+      } else {
+        actionHtml = `
+          <button class="btn-action-edit" onclick="openEditExpenseModal(${index})">Edit</button>
+          <button class="btn-action-delete" onclick="deleteExpense(${index})">Delete</button>
+        `;
+      }
+
+      tr.innerHTML = `
+        <td><span class="pill pill-teal">${item.cat}</span></td>
+        <td><strong>${item.desc}</strong></td>
+        <td>${item.recipient}</td>
+        <td>${item.date}</td>
+        <td><strong style="color:var(--rose);">${formatIDR(item.amount)}</strong></td>
+        <td><span class="pill pill-green">${item.status}</span></td>
+        <td style="text-align:center;">${actionHtml}</td>
+      `;
+      spendingTableBody.appendChild(tr);
+    });
+
+    // Render Salary Table (PERMANENTLY READ ONLY)
+    const salaryTableBody = document.getElementById('salaryTableBody');
+    salaryTableBody.innerHTML = '';
+
+    data.salaries.forEach(emp => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${emp.name}</strong></td>
+        <td>${emp.role}</td>
+        <td>${formatIDR(emp.base)}</td>
+        <td><span style="color:var(--green); font-weight:700;">+${formatIDR(emp.bonus)}</span></td>
+        <td><strong style="color:var(--dark);">${formatIDR(emp.total)}</strong></td>
+        <td><span class="pill pill-green">${emp.status}</span></td>
+      `;
+      salaryTableBody.appendChild(tr);
+    });
+  }
+
+  // MODAL SPENDING ACTIONS
+  function openAddExpenseModal() {
+    document.getElementById('modalTitle').innerText = "Record New Branch Spending";
+    document.getElementById('modalSubmitBtn').innerText = "Save Expense";
+    document.getElementById('editIndex').value = "-1";
+    document.getElementById('expCategory').value = "Marketing";
+    document.getElementById('expDesc').value = "";
+    document.getElementById('expRecipient').value = "";
+    document.getElementById('expAmount').value = "";
+    document.getElementById('expenseModal').classList.add('show');
+  }
+
+  function openEditExpenseModal(index) {
+    const item = branchData.Setiabudi.spending[index];
+    if (!item || item.locked || item.desc === "Monthly Instructor & Staff Payroll") {
+      notify("Monthly Instructor & Staff Payroll items cannot be edited.");
+      return;
+    }
+
+    document.getElementById('modalTitle').innerText = "Edit Branch Spending";
+    document.getElementById('modalSubmitBtn').innerText = "Update Expense";
+    document.getElementById('editIndex').value = index;
+    document.getElementById('expCategory').value = item.cat;
+    document.getElementById('expDesc').value = item.desc;
+    document.getElementById('expRecipient').value = item.recipient;
+    document.getElementById('expAmount').value = item.amount;
+    document.getElementById('expenseModal').classList.add('show');
+  }
+
+  function closeExpenseModal() {
+    document.getElementById('expenseModal').classList.remove('show');
+  }
+
+  function submitExpense(e) {
+    e.preventDefault();
+    const editIndex = parseInt(document.getElementById('editIndex').value);
+    const cat = document.getElementById('expCategory').value;
+    const desc = document.getElementById('expDesc').value;
+    const recipient = document.getElementById('expRecipient').value;
+    const amount = parseFloat(document.getElementById('expAmount').value);
+
+    if (editIndex >= 0) {
+      // Update Existing Item
+      const existing = branchData.Setiabudi.spending[editIndex];
+      existing.cat = cat;
+      existing.desc = desc;
+      existing.recipient = recipient;
+      existing.amount = amount;
+      notify(`Updated spending entry: ${desc}`);
+    } else {
+      // Create New Item
+      const newItem = {
+        id: Date.now(),
+        cat: cat,
+        desc: desc,
+        recipient: recipient,
+        date: "Oct 27, 2026",
+        amount: amount,
+        status: "Paid",
+        locked: false
+      };
+      branchData.Setiabudi.spending.push(newItem);
+      notify(`New spending of ${formatIDR(amount)} recorded for Setiabudi Branch!`);
+    }
+
+    closeExpenseModal();
+    renderReportData();
+  }
+
+  function deleteExpense(index) {
+    const item = branchData.Setiabudi.spending[index];
+    if (!item) return;
+
+    if (item.locked || item.desc === "Monthly Instructor & Staff Payroll") {
+      notify("Monthly Instructor & Staff Payroll cannot be deleted.");
+      return;
+    }
+
+    branchData.Setiabudi.spending.splice(index, 1);
+    renderReportData();
+    notify(`Expense item removed successfully.`);
+  }
+
+  // EXPORT CSV FUNCTIONALITY
+  function exportCSV() {
+    const data = branchData[activeBranch];
+    let csvContent = "data:text/csv;charset=utf-8,Category,Description,Recipient,Date,Amount_IDR,Status\n";
+
+    data.spending.forEach(row => {
+      csvContent += `"${row.cat}","${row.desc}","${row.recipient}","${row.date}",${row.amount},"${row.status}"\n`;
+    });
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `Kodecoon_Setiabudi_Branch_Financial_Report.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    notify(`CSV Exported for Setiabudi Branch.`);
+  }
+
+  function setPage(pageName) {
+    currentActivePage = pageName;
+    document.getElementById('crumbPage').innerText = pageName === 'Reports' ? 'Branch' : pageName;
+    
+    document.querySelectorAll('#mainNav button').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-page') === pageName);
+    });
+
+    document.querySelectorAll('.page-view').forEach(view => view.classList.remove('active-view'));
+
+    if (pageName === 'Reports') {
+      document.getElementById('pageTitle').innerText = 'Branch Financial & Operations Report';
+      document.getElementById('view-Reports').classList.add('active-view');
+    } else if (pageName === 'Performance') {
+      document.getElementById('pageTitle').innerText = 'Executive & Performance Evaluation';
+      document.getElementById('view-Performance').classList.add('active-view');
+    } else {
+      document.getElementById('pageTitle').innerText = pageName;
+      document.getElementById('genericTitle').innerText = pageName + ' Module';
+      document.getElementById('view-Generic').classList.add('active-view');
+    }
+  }
+
+  function toggleSidebar() { document.getElementById('app').classList.toggle('sidebar-collapsed'); }
+
+  function notify(msg) {
+    const toast = document.getElementById('toast');
+    toast.innerText = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+
+  window.onload = function() {
+    renderReportData();
+  };
+</script>
+</body>
+</html>
