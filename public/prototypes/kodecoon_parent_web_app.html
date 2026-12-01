@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kodecoon — Parent Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            kode: {
+              teal: '#0F766E',
+              tealDark: '#064E49',
+              tealMid: '#0D9488',
+              tealSoft: '#E6F4F1',
+              tealBorder: '#BCE3DC',
+              bg: '#F4F7F6',
+              ink: '#0F172A',
+              muted: '#64748B',
+              line: '#E2E8F0',
+              amber: '#D97706',
+              amberSoft: '#FEF3C7',
+              rose: '#DC2626',
+              roseSoft: '#FEE2E2',
+              emerald: '#059669',
+              emeraldSoft: '#D1FAE5',
+            }
+          },
+          boxShadow: {
+            card: '0 2px 10px -2px rgba(15, 23, 42, 0.04), 0 1px 3px 0 rgba(15, 23, 42, 0.03)',
+            float: '0 10px 25px -5px rgba(15, 118, 110, 0.22)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #F4F7F6;
+      color: #0F172A;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    .hero-teal-gradient {
+      background: radial-gradient(circle at 88% 20%, rgba(45, 212, 191, 0.22) 0%, rgba(15, 118, 110, 0) 45%),
+                  radial-gradient(circle at 96% 85%, rgba(20, 184, 166, 0.25) 0%, rgba(6, 78, 73, 0) 48%),
+                  linear-gradient(115deg, #073B37 0%, #0A5C55 52%, #0F766E 100%);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-kode-tealSoft selection:text-kode-teal">
+  <div id="app" class="min-h-screen flex flex-col lg:flex-row"></div>
+
+  <script>
+    // =========================================================================
+    // KODECOON PARENT PORTAL — STATE & MOCK DATA STORE
+    // =========================================================================
+    const PARENT_STORAGE_KEY = 'kodecoon_parent_portal_v1';
+
+    const DEFAULT_PARENT_STATE = {
+      activeNav: 'home', // 'home' | 'schedule' | 'credits' | 'invoices' | 'progress' | 'trial'
+      sidebarCollapsed: false,
+      mobileMenuOpen: false,
+      locale: 'en', // 'en' | 'id'
+      parent: {
+        name: 'Budi Wijaya',
+        initials: 'BW',
+        phone: '+62 812-8899-1029',
+        email: 'budi.wijaya@example.com',
+        preferredBranch: 'Setiabudi'
+      },
+      activeChildId: 'CHD-01',
+      notificationsOpen: false,
+      notifications: [
+        { id: 'PN-1', title: 'Low Credit Alert: Nathan Wijaya', desc: 'Only 1 session credit left in Python PCB2 · STB. Renew soon.', time: '25m ago', unread: true, tag: 'Credits' },
+        { id: 'PN-2', title: 'Invoice INV-2026-104 Due', desc: 'Rp 3.600.000 for 12 Sessions Regular Pack · Due 07 Dec 2026.', time: '2h ago', unread: true, tag: 'Billing' },
+        { id: 'PN-3', title: 'Progress Report Published', desc: 'Coach Maya published new feedback for Python PCB2.', time: '1d ago', unread: false, tag: 'Progress' }
+      ],
+      packages: [
+        { code: 'PKG-12REG', title: '12 Sessions Regular Pack', credits: 12, validity: '3 Months', price: 3600000, badge: 'Popular' },
+        { code: 'PKG-24INT', title: '24 Sessions Intensive Pack', credits: 24, validity: '6 Months', price: 6800000, badge: 'Save Rp 400.000' },
+        { code: 'PKG-48MST', title: '48 Sessions Master Pack', credits: 48, validity: '12 Months', price: 12500000, badge: 'Best Value' }
+      ],
+      vouchers: {
+        'KODE10': { label: '10% Returning Family Voucher', discountRate: 0.10, fixedAmount: 0 },
+        'STB250K': { label: 'Setiabudi Loyalty Credit', discountRate: 0, fixedAmount: 250000 }
+      },
+      selectedPackageCode: 'PKG-12REG',
+      voucherInput: '',
+      appliedVoucherCode: '',
+      replacementModalOpen: false,
+      replacementSessionId: '',
+      replacementReason: 'Excused school / family commitment',
+      mediaPreviewModalOpen: false,
+      activeMediaItem: null,
+      trialForm: {
+        childName: '',
+        childAge: '10',
+        program: 'Robotics',
+        branch: 'Setiabudi',
+        date: '2026-12-05',
+        timeSlot: '11:00 – 12:00 WIB',
+        notes: ''
+      },
+      sessionDocs: {
+        'PS-3': {
+          docTitle: 'Dictionary & Loop Lab Documentation',
+          capturedAt: '25 Nov 2026 · 17:25 WIB',
+          photoCaption: 'Nathan testing dictionary key-value lookups on his laptop during Lab A wrap-up.',
+          highlights: ['Completed 6/6 dictionary exercises', 'Helped peer debug loop condition'],
+          mediaItems: [
+            {
+              id: 'MED-301',
+              type: 'photo',
+              title: 'Dictionary Lookup Code & Lab Setup',
+              durationOrMeta: '1440×1080 · Lab A',
+              capturedAt: '25 Nov 2026 · 17:18 WIB',
+              caption: 'Nathan reviewing key-value dictionary pairs with Coach Maya before wrap-up.'
+            },
+            {
+              id: 'MED-302',
+              type: 'video',
+              title: 'CLI Scoreboard Demo Clip',
+              durationOrMeta: '00:42 · MP4',
+              capturedAt: '25 Nov 2026 · 17:24 WIB',
+              caption: 'Short classroom clip showing dictionary lookup and score update in action.'
+            }
+          ],
+          parentFeedback: {
+            rating: 5,
+            comment: 'Nathan was excited to show his dictionary script at home and practiced typing shortcuts.',
+            submittedAt: '25 Nov 2026 · 20:10 WIB'
+          }
+        },
+        'PS-4': {
+          docTitle: 'Module 4 Kickoff & Code Walkthrough',
+          capturedAt: '18 Nov 2026 · 17:20 WIB',
+          photoCaption: 'Coach Maya reviewing function return values with the class.',
+          highlights: ['Clean variable naming', 'On-time session completion'],
+          mediaItems: [
+            {
+              id: 'MED-401',
+              type: 'photo',
+              title: 'Function Return Value Walkthrough',
+              durationOrMeta: '1440×1080 · Lab A',
+              capturedAt: '18 Nov 2026 · 17:12 WIB',
+              caption: 'Board diagram and live example of passing arguments and returning results.'
+            },
+            {
+              id: 'MED-402',
+              type: 'video',
+              title: 'Live Debugging Clip',
+              durationOrMeta: '00:35 · MP4',
+              capturedAt: '18 Nov 2026 · 17:18 WIB',
+              caption: 'Recording of students testing edge cases and fixing syntax errors.'
+            }
+          ],
+          parentFeedback: null
+        },
+        'PS-12': {
+          docTitle: 'Ultrasonic Sensor Calibration Session',
+          capturedAt: '26 Nov 2026 · 15:25 WIB',
+          photoCaption: 'Claire aligning distance thresholds with her obstacle-dodging robot.',
+          highlights: ['Calibrated sensor range cleanly', 'Enthusiastic team testing'],
+          mediaItems: [
+            {
+              id: 'MED-1201',
+              type: 'photo',
+              title: 'Sensor Distance Calibration Photo',
+              durationOrMeta: '1440×1080 · Room 101',
+              capturedAt: '26 Nov 2026 · 15:14 WIB',
+              caption: 'Claire measuring obstacle distance with the ultrasonic module mounted on the chassis.'
+            },
+            {
+              id: 'MED-1202',
+              type: 'video',
+              title: 'Obstacle Avoidance Test Video',
+              durationOrMeta: '00:48 · MP4',
+              capturedAt: '26 Nov 2026 · 15:22 WIB',
+              caption: 'Video documentation of Claire’s bot detecting an obstacle and turning smoothly.'
+            }
+          ],
+          parentFeedback: null
+        }
+      },
+      activeDocSessionId: 'PS-3',
+      feedbackDraftRating: 5,
+      feedbackDraftComment: '',
+      bookedTrials: [
+        {
+          id: 'PTR-501',
+          childName: 'Clara Wijaya',
+          age: '9',
+          program: 'Robotics',
+          branch: 'Setiabudi',
+          date: '2026-12-05',
+          timeSlot: '11:00 – 12:00 WIB',
+          status: 'Scheduled',
+          notes: 'Interested in building smart bots'
+        }
+      ],
+      toast: null,
+      children: [
+        {
+          id: 'CHD-01',
+          name: 'Nathan Wijaya',
+          initials: 'NW',
+          studentCode: '#STD-9021',
+          school: 'Jakarta Intercultural School',
+          branch: 'Setiabudi',
+          program: 'Python PCB2',
+          coach: 'Coach Maya Lestari',
+          creditsRemaining: 1,
+          creditsTotal: 12,
+          expiresAt: '28 Feb 2027',
+          status: 'Low Credit',
+          levelProgressPct: 68,
+          sessions: [
+            { id: 'PS-1', date: '2026-12-02', day: 'WED', time: '16:00 – 17:30 WIB', className: 'Python PCB2', room: 'Lab A', coach: 'Coach Maya', status: 'Upcoming', attendance: 'Scheduled' },
+            { id: 'PS-2', date: '2026-12-09', day: 'WED', time: '16:00 – 17:30 WIB', className: 'Python PCB2', room: 'Lab A', coach: 'Coach Maya', status: 'Upcoming', attendance: 'Scheduled' },
+            { id: 'PS-3', date: '2026-11-25', day: 'WED', time: '16:00 – 17:30 WIB', className: 'Python PCB2', room: 'Lab A', coach: 'Coach Maya', status: 'Completed', attendance: 'Present' },
+            { id: 'PS-4', date: '2026-11-18', day: 'WED', time: '16:00 – 17:30 WIB', className: 'Python PCB2', room: 'Lab A', coach: 'Coach Maya', status: 'Completed', attendance: 'Present' }
+          ],
+          ledger: [
+            { id: 'CL-1', date: '2026-11-25', desc: 'Session Attended — Python PCB2 (Mod 4)', delta: -1, balance: 1 },
+            { id: 'CL-2', date: '2026-11-18', desc: 'Session Attended — Python PCB2 (Mod 4)', delta: -1, balance: 2 },
+            { id: 'CL-3', date: '2026-11-11', desc: 'Session Attended — Python PCB2 (Mod 3)', delta: -1, balance: 3 },
+            { id: 'CL-4', date: '2026-09-01', desc: 'Package Granted — 12 Sessions Regular Pack', delta: +12, balance: 12 }
+          ],
+          invoices: [
+            {
+              id: 'INV-2026-104',
+              title: 'Renewal: 12 Sessions Regular Pack',
+              packageCode: 'PKG-12REG',
+              amount: 3600000,
+              dueDate: '07 Dec 2026',
+              status: 'Unpaid',
+              paidDate: null,
+              method: null
+            },
+            {
+              id: 'INV-2026-081',
+              title: '12 Sessions Regular Pack',
+              packageCode: 'PKG-12REG',
+              amount: 3600000,
+              dueDate: '01 Sep 2026',
+              status: 'Paid',
+              paidDate: '31 Aug 2026',
+              method: 'BCA Virtual Account'
+            }
+          ],
+          reports: [
+            {
+              id: 'PR-1',
+              date: '26 Nov 2026',
+              coach: 'Coach Maya Lestari',
+              module: 'Module 4: Dictionaries, Loops & Logic',
+              project: 'CLI Quiz & High-Score Manager',
+              rating: '4.9 / 5.0',
+              summary: 'Nathan writes clean loops and debugs dictionary lookups independently. Ready to advance to Module 5 and capstone mini-project.',
+              projectTag: 'Python CLI Project v1.2'
+            },
+            {
+              id: 'PR-2',
+              date: '05 Nov 2026',
+              coach: 'Coach Maya Lestari',
+              module: 'Module 3: Functions & Modular Code',
+              project: 'Number Quest Game',
+              rating: '4.8 / 5.0',
+              summary: 'Strong problem-solving attitude and helpful during peer code reviews.',
+              projectTag: 'Text Adventure Build'
+            }
+          ]
+        },
+        {
+          id: 'CHD-02',
+          name: 'Claire Wijaya',
+          initials: 'CW',
+          studentCode: '#STD-9045',
+          school: 'Jakarta Intercultural School',
+          branch: 'Setiabudi',
+          program: 'Robotics Coder Basic',
+          coach: 'Coach Kevin',
+          creditsRemaining: 9,
+          creditsTotal: 12,
+          expiresAt: '15 Apr 2027',
+          status: 'Active',
+          levelProgressPct: 45,
+          sessions: [
+            { id: 'PS-11', date: '2026-12-03', day: 'THU', time: '14:00 – 15:30 WIB', className: 'Robotics Coder Basic', room: 'Room 101', coach: 'Coach Kevin', status: 'Upcoming', attendance: 'Scheduled' },
+            { id: 'PS-12', date: '2026-11-26', day: 'THU', time: '14:00 – 15:30 WIB', className: 'Robotics Coder Basic', room: 'Room 101', coach: 'Coach Kevin', status: 'Completed', attendance: 'Present' }
+          ],
+          ledger: [
+            { id: 'CL-11', date: '2026-11-26', desc: 'Session Attended — Robotics Coder Basic', delta: -1, balance: 9 },
+            { id: 'CL-12', date: '2026-10-15', desc: 'Package Granted — 12 Sessions Regular Pack', delta: +12, balance: 12 }
+          ],
+          invoices: [
+            {
+              id: 'INV-2026-092',
+              title: '12 Sessions Regular Pack',
+              packageCode: 'PKG-12REG',
+              amount: 3600000,
+              dueDate: '15 Oct 2026',
+              status: 'Paid',
+              paidDate: '14 Oct 2026',
+              method: 'QRIS Instant'
+            }
+          ],
+          reports: [
+            {
+              id: 'PR-11',
+              date: '27 Nov 2026',
+              coach: 'Coach Kevin',
+              module: 'Module 2: Ultrasonic & Line Sensors',
+              project: 'Obstacle-Dodging Mini Bot',
+              rating: '4.7 / 5.0',
+              summary: 'Claire calibrated her ultrasonic sensor accurately and enjoyed testing obstacle distances with her classmates.',
+              projectTag: 'Smart Bot Sensor Lab'
+            }
+          ]
+        }
+      ]
+    };
+
+    function loadParentState() {
+      try {
+        const raw = localStorage.getItem(PARENT_STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_PARENT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_PARENT_STATE),
+          ...parsed,
+          trialForm: { ...structuredClone(DEFAULT_PARENT_STATE.trialForm), ...(parsed.trialForm || {}) },
+          toast: null,
+          mobileMenuOpen: false,
+          notificationsOpen: false
+        };
+      } catch (err) {
+        console.error('Error loading parent state:', err);
+        return structuredClone(DEFAULT_PARENT_STATE);
+      }
+    }
+
+    let state = loadParentState();
+    let toastTimer = null;
+
+    function saveParentState() {
+      try {
+        const clean = { ...state, toast: null, mobileMenuOpen: false, notificationsOpen: false };
+        localStorage.setItem(PARENT_STORAGE_KEY, JSON.stringify(clean));
+      } catch (err) {
+        console.error('Error saving parent state:', err);
+      }
+    }
+
+    function showToast(message) {
+      state.toast = message;
+      render();
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        state.toast = null;
+        render();
+      }, 3400);
+    }
+
+    function formatIDR(amount) {
+      return 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function t(en, id) {
+      return state.locale === 'id' ? id : en;
+    }
+
+    function getActiveChild() {
+      return state.children.find(c => c.id === state.activeChildId) || state.children[0];
+    }
+
+    // =========================================================================
+    // ACTIONS
+    // =========================================================================
+    function setNav(nav) {
+      state.activeNav = nav;
+      state.mobileMenuOpen = false;
+      state.notificationsOpen = false;
+      saveParentState();
+      render();
+    }
+
+    function switchChild(childId) {
+      state.activeChildId = childId;
+      saveParentState();
+      render();
+    }
+
+    function applyVoucher() {
+      const code = (state.voucherInput || '').trim().toUpperCase();
+      if (!code) return;
+      if (state.vouchers[code]) {
+        state.appliedVoucherCode = code;
+        saveParentState();
+        render();
+        showToast(t(`Voucher ${code} applied!`, `Kode voucher ${code} diterapkan!`));
+      } else {
+        showToast(t('Try voucher code KODE10 or STB250K.', 'Coba kode voucher KODE10 atau STB250K.'));
+      }
+    }
+
+    function createRenewalInvoice() {
+      const child = getActiveChild();
+      const pkg = state.packages.find(p => p.code === state.selectedPackageCode) || state.packages[0];
+      let finalPrice = pkg.price;
+      if (state.appliedVoucherCode && state.vouchers[state.appliedVoucherCode]) {
+        const v = state.vouchers[state.appliedVoucherCode];
+        finalPrice = Math.max(0, Math.round(pkg.price * (1 - v.discountRate) - v.fixedAmount));
+      }
+
+      const newInv = {
+        id: 'INV-2026-' + Math.floor(110 + Math.random() * 880),
+        title: `${pkg.title} (${child.program})`,
+        packageCode: pkg.code,
+        amount: finalPrice,
+        dueDate: '09 Dec 2026',
+        status: 'Unpaid',
+        paidDate: null,
+        method: null
+      };
+
+      child.invoices.unshift(newInv);
+      state.activeNav = 'invoices';
+      saveParentState();
+      render();
+      showToast(t(`Invoice ${newInv.id} generated for ${child.name}.`, `Tagihan ${newInv.id} dibuat untuk ${child.name}.`));
+    }
+
+    function payInvoice(invoiceId, method = 'BCA Virtual Account') {
+      const child = getActiveChild();
+      const inv = child.invoices.find(i => i.id === invoiceId);
+      if (!inv || inv.status === 'Paid') return;
+
+      inv.status = 'Paid';
+      inv.paidDate = '02 Dec 2026';
+      inv.method = method;
+
+      const pkg = state.packages.find(p => p.code === inv.packageCode) || state.packages[0];
+      child.creditsRemaining += pkg.credits;
+      child.creditsTotal = Math.max(child.creditsTotal, pkg.credits);
+      child.status = child.creditsRemaining <= 3 ? 'Low Credit' : 'Active';
+
+      child.ledger.unshift({
+        id: 'CL-' + Date.now(),
+        date: '2026-12-02',
+        desc: `Payment Confirmed (${inv.id}) — +${pkg.credits} Credits`,
+        delta: +pkg.credits,
+        balance: child.creditsRemaining
+      });
+
+      saveParentState();
+      render();
+      showToast(t(`Paid ${inv.id}! Granted +${pkg.credits} credits to ${child.name}.`, `${inv.id} lunas! +${pkg.credits} kredit ditambahkan ke ${child.name}.`));
+    }
+
+    function openReplacementModal(sessionId) {
+      state.replacementSessionId = sessionId;
+      state.replacementModalOpen = true;
+      render();
+    }
+
+    function submitReplacementRequest(e) {
+      e.preventDefault();
+      const child = getActiveChild();
+      const ses = child.sessions.find(s => s.id === state.replacementSessionId);
+      if (ses) {
+        ses.attendance = 'Excused (Cover Requested)';
+      }
+      state.replacementModalOpen = false;
+      saveParentState();
+      render();
+      showToast(t('Absence & replacement request sent to Setiabudi Branch.', 'Permintaan izin & jadwal pengganti dikirim ke Cabang Setiabudi.'));
+    }
+
+    function selectSessionDoc(sessionId) {
+      state.activeDocSessionId = sessionId;
+      const doc = state.sessionDocs[sessionId];
+      state.feedbackDraftRating = doc && doc.parentFeedback ? doc.parentFeedback.rating : 5;
+      state.feedbackDraftComment = doc && doc.parentFeedback ? doc.parentFeedback.comment : '';
+      render();
+    }
+
+    function openMediaPreview(sessionId, mediaId) {
+      const doc = state.sessionDocs[sessionId];
+      if (!doc || !Array.isArray(doc.mediaItems)) return;
+      const item = doc.mediaItems.find(m => m.id === mediaId);
+      if (!item) return;
+      state.activeMediaItem = { ...item, sessionId };
+      state.mediaPreviewModalOpen = true;
+      render();
+    }
+
+    function submitParentSessionFeedback(e, sessionId) {
+      e.preventDefault();
+      const comment = (state.feedbackDraftComment || '').trim();
+      if (!comment) return;
+
+      const existingDoc = state.sessionDocs[sessionId] || {
+        docTitle: t('Post-Session Class Documentation', 'Dokumentasi Selesai Sesi Kelas'),
+        capturedAt: '02 Dec 2026',
+        photoCaption: t('Classroom wrap-up summary & student activity snapshot.', 'Ringkasan penutupan kelas & aktivitas siswa.'),
+        highlights: [t('Session completed with coach guidance', 'Sesi selesai dengan pendampingan pengajar')],
+        parentFeedback: null
+      };
+
+      existingDoc.parentFeedback = {
+        rating: Number(state.feedbackDraftRating) || 5,
+        comment,
+        submittedAt: t('Just now · 02 Dec 2026', 'Baru saja · 02 Des 2026')
+      };
+
+      state.sessionDocs[sessionId] = existingDoc;
+      state.activeDocSessionId = sessionId;
+      saveParentState();
+      render();
+      showToast(t('Thank you! Your session feedback has been recorded.', 'Terima kasih! Feedback sesi Anda telah tersimpan.'));
+    }
+
+    function submitTrialBooking(e) {
+      e.preventDefault();
+      if (!state.trialForm.childName.trim()) return;
+      state.bookedTrials.unshift({
+        id: 'PTR-' + Math.floor(510 + Math.random() * 450),
+        childName: state.trialForm.childName.trim(),
+        age: state.trialForm.childAge,
+        program: state.trialForm.program,
+        branch: state.trialForm.branch,
+        date: state.trialForm.date,
+        timeSlot: state.trialForm.timeSlot,
+        status: 'Scheduled',
+        notes: state.trialForm.notes.trim() || 'First trial session'
+      });
+      state.trialForm.childName = '';
+      state.trialForm.notes = '';
+      saveParentState();
+      render();
+      showToast(t('Trial class booked! Branch confirmation sent.', 'Kelas trial berhasil dipesan! Konfirmasi cabang terkirim.'));
+    }
+
+    // =========================================================================
+    // SHARED CHROME & BADGES
+    // =========================================================================
+    function renderSidebar() {
+      const child = getActiveChild();
+      const unpaidCount = child.invoices.filter(i => i.status !== 'Paid').length;
+
+      const navItems = [
+        { id: 'home', label: t('Child Overview', 'Ringkasan Anak'), icon: '🏠' },
+        { id: 'schedule', label: t('Class Schedule', 'Jadwal Kelas'), icon: '📅' },
+        { id: 'credits', label: t('Credits & Renew', 'Kredit & Paket'), icon: '⚡', badge: child.creditsRemaining <= 3 ? `${child.creditsRemaining}` : null },
+        { id: 'invoices', label: t('Invoices & Pay', 'Tagihan & Bayar'), icon: '🧾', badge: unpaidCount > 0 ? `${unpaidCount}` : null },
+        { id: 'progress', label: t('Progress & Reports', 'Progres & Laporan'), icon: '🌟' },
+        { id: 'trial', label: t('Book Trial Class', 'Daftar Kelas Trial'), icon: '🎯' }
+      ];
+
+      return `
+        <aside class="no-print w-full lg:w-64 lg:shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-kode-line flex flex-col justify-between z-30">
+          <div>
+            <!-- Brand Header -->
+            <div class="h-16 px-4 flex items-center justify-between border-b border-slate-100">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-kode-teal text-white font-bold text-lg flex items-center justify-center shadow-sm">
+                  K
+                </div>
+                <div>
+                  <div class="font-bold text-slate-900 text-sm leading-tight">Kodecoon</div>
+                  <div class="text-[11px] text-kode-muted">${t('Parent Portal', 'Portal Orang Tua')}</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onclick="state.mobileMenuOpen = !state.mobileMenuOpen; render();"
+                class="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700"
+              >
+                <span>${state.mobileMenuOpen ? '✕' : '☰'}</span>
+                <span>${t('Menu', 'Menu')}</span>
+              </button>
+            </div>
+
+            <!-- Child Switcher -->
+            <div class="${state.mobileMenuOpen ? 'block' : 'hidden'} lg:block p-3 border-b border-slate-100 bg-slate-50/60">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1.5">
+                ${t('Active Student Profile', 'Profil Anak Aktif')}
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                ${state.children.map(ch => {
+                  const active = ch.id === child.id;
+                  return `
+                    <button
+                      type="button"
+                      onclick="switchChild('${ch.id}')"
+                      class="px-2.5 py-2 rounded-xl text-xs font-bold text-left transition truncate border ${
+                        active
+                          ? 'bg-kode-teal text-white border-kode-teal shadow-2xs'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-kode-tealBorder'
+                      }"
+                    >
+                      ${escapeHTML(ch.name.split(' ')[0])}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <div class="${state.mobileMenuOpen ? 'block' : 'hidden'} lg:block p-3 space-y-1">
+              ${navItems.map(item => {
+                const active = state.activeNav === item.id;
+                return `
+                  <button
+                    type="button"
+                    onclick="setNav('${item.id}')"
+                    class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                      active
+                        ? 'bg-kode-tealSoft text-kode-teal'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    }"
+                  >
+                    <span class="flex items-center gap-3">
+                      <span class="text-base">${item.icon}</span>
+                      <span>${item.label}</span>
+                    </span>
+                    ${item.badge ? `
+                      <span class="px-2 py-0.5 text-[11px] font-bold rounded-full ${
+                        active ? 'bg-kode-teal text-white' : 'bg-rose-100 text-rose-700'
+                      }">${escapeHTML(item.badge)}</span>
+                    ` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Parent Account Footer -->
+          <div class="${state.mobileMenuOpen ? 'block' : 'hidden'} lg:block p-3 border-t border-slate-100">
+            <div class="flex items-center gap-3 p-2 rounded-xl bg-slate-50">
+              <div class="w-9 h-9 rounded-full bg-kode-teal text-white text-xs font-bold flex items-center justify-center shrink-0">
+                ${escapeHTML(state.parent.initials)}
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 truncate">${escapeHTML(state.parent.name)}</div>
+                <div class="text-[11px] text-slate-500 truncate">${escapeHTML(state.parent.phone)}</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      `;
+    }
+
+    function renderTopBar(breadcrumbTitle, pageTitle) {
+      const child = getActiveChild();
+      const unread = state.notifications.filter(n => n.unread).length;
+
+      return `
+        <header class="no-print sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-kode-line px-4 sm:px-7 py-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-medium text-slate-400">
+                Parent Portal / <span class="text-slate-600">${escapeHTML(breadcrumbTitle)}</span>
+              </div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mt-0.5">
+                ${escapeHTML(pageTitle)}
+              </h1>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-2.5">
+              <button
+                type="button"
+                onclick="state.locale = state.locale === 'en' ? 'id' : 'en'; saveParentState(); render();"
+                class="px-3 py-2 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 transition"
+              >
+                ${state.locale === 'en' ? '🌐 EN' : '🌐 ID'}
+              </button>
+
+              <div class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700">
+                <span class="w-2 h-2 rounded-full bg-kode-tealMid"></span>
+                <span>${escapeHTML(child.branch)}</span>
+              </div>
+
+              <!-- Notifications -->
+              <div class="relative">
+                <button
+                  type="button"
+                  onclick="state.notificationsOpen = !state.notificationsOpen; render();"
+                  class="relative w-9 h-9 rounded-full bg-white hover:bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 transition"
+                >
+                  <span>🔔</span>
+                  ${unread > 0 ? `<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>` : ''}
+                </button>
+                ${state.notificationsOpen ? `
+                  <div class="fixed inset-0 z-30" onclick="state.notificationsOpen = false; render();"></div>
+                  <div class="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-xl z-40 overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                      <span class="text-xs font-bold text-slate-800">${t('Parent Alerts', 'Notifikasi Orang Tua')} (${unread})</span>
+                      <button type="button" onclick="state.notifications.forEach(x => x.unread = false); saveParentState(); render();" class="text-[11px] font-bold text-kode-teal hover:underline">
+                        ${t('Mark all read', 'Tandai dibaca')}
+                      </button>
+                    </div>
+                    <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 custom-scroll">
+                      ${state.notifications.map(n => `
+                        <div class="p-3.5 ${n.unread ? 'bg-kode-tealSoft/30' : 'bg-white'}">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-900">${escapeHTML(n.title)}</span>
+                            <span class="text-[10px] text-slate-400 shrink-0">${escapeHTML(n.time)}</span>
+                          </div>
+                          <p class="text-xs text-slate-600 mt-1">${escapeHTML(n.desc)}</p>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-white border border-slate-200">
+                <div class="w-7 h-7 rounded-full bg-kode-teal text-white text-xs font-bold flex items-center justify-center">
+                  ${escapeHTML(state.parent.initials)}
+                </div>
+                <span class="hidden sm:inline text-xs font-bold text-slate-800">${escapeHTML(state.parent.name)}</span>
+              </div>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    function pillBadge(text) {
+      const map = {
+        'Low Credit': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Unpaid': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Active': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Paid': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Completed': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Upcoming': 'bg-kode-tealSoft text-kode-teal border-kode-tealBorder',
+        'Scheduled': 'bg-sky-50 text-sky-700 border-sky-200'
+      };
+      const cls = map[text] || 'bg-slate-100 text-slate-700 border-slate-200';
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cls}"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>${escapeHTML(text)}</span>`;
+    }
+
+    // =========================================================================
+    // VIEW 1: CHILD OVERVIEW HOME
+    // =========================================================================
+    function renderHomeView() {
+      const child = getActiveChild();
+      const nextSession = child.sessions.find(s => s.status === 'Upcoming') || child.sessions[0];
+      const unpaidInvoices = child.invoices.filter(i => i.status !== 'Paid');
+      const pctCredits = Math.min(100, Math.round((child.creditsRemaining / child.creditsTotal) * 100));
+
+      return `
+        ${renderTopBar('Overview', t('Child Learning Overview', 'Ringkasan Belajar Anak'))}
+
+        <div class="p-4 sm:p-7 space-y-6 max-w-[1440px]">
+          <!-- Hero Banner -->
+          <section class="hero-teal-gradient rounded-3xl p-6 sm:p-7 text-white shadow-card">
+            <div class="text-[11px] font-bold tracking-[0.14em] uppercase text-teal-200/90">
+              WEDNESDAY, 2 DECEMBER 2026 · ${escapeHTML(child.branch.toUpperCase())} BRANCH
+            </div>
+            <div class="mt-2 flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                  ${t('Welcome', 'Selamat datang')}, ${escapeHTML(state.parent.name)} 👋
+                </h2>
+                <p class="text-sm text-teal-100/90 mt-1.5 max-w-2xl">
+                  ${t('Viewing', 'Menampilkan data')} <strong class="text-white">${escapeHTML(child.name)}</strong> (${escapeHTML(child.studentCode)}) · ${escapeHTML(child.program)} ${t('with', 'bersama')} ${escapeHTML(child.coach)}.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onclick="setNav('credits')"
+                  class="px-4 py-2.5 rounded-xl bg-white text-kode-tealDark hover:bg-teal-50 text-xs font-extrabold transition shadow-sm"
+                >
+                  ⚡ ${t('Renew Package', 'Perpanjang Paket')}
+                </button>
+                <button
+                  type="button"
+                  onclick="setNav('progress')"
+                  class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition"
+                >
+                  🌟 ${t('View Progress', 'Lihat Progres')}
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Low Credit Banner Alert if <= 3 credits -->
+          ${child.creditsRemaining <= 3 ? `
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <span class="text-lg">⚡</span>
+                <div>
+                  <div class="text-xs font-extrabold text-rose-900">
+                    ${t('Low Credit Reminder for', 'Pengingat Kredit Rendah untuk')} ${escapeHTML(child.name)} (${child.creditsRemaining} ${t('credit left', 'sisa kredit')})
+                  </div>
+                  <p class="text-xs text-rose-700 mt-0.5">
+                    ${t('Renew early to keep your regular weekly slot without interruption.', 'Perpanjang lebih awal agar slot jadwal mingguan tetap terjaga.')}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onclick="setNav('credits')"
+                class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0 transition"
+              >
+                ${t('Renew Now →', 'Perpanjang →')}
+              </button>
+            </div>
+          ` : ''}
+
+          <!-- 4 KPI Summary Cards -->
+          <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-kode-line shadow-card">
+              <div class="text-xs font-semibold text-slate-500">${t('Remaining Credits', 'Sisa Kredit')}</div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-2">
+                ${child.creditsRemaining}<span class="text-base font-bold text-slate-400">/${child.creditsTotal}</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 mt-3 overflow-hidden">
+                <div class="h-full rounded-full ${child.creditsRemaining <= 2 ? 'bg-rose-500' : 'bg-kode-teal'}" style="width: ${pctCredits}%"></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-kode-line shadow-card">
+              <div class="text-xs font-semibold text-slate-500">${t('Next Session', 'Sesi Berikutnya')}</div>
+              <div class="text-base font-extrabold text-slate-900 mt-2">${escapeHTML(nextSession.className)}</div>
+              <div class="text-xs font-semibold text-kode-teal mt-1">
+                ${escapeHTML(nextSession.day)} ${escapeHTML(nextSession.date)} · ${escapeHTML(nextSession.time)}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-kode-line shadow-card">
+              <div class="text-xs font-semibold text-slate-500">${t('Open Invoices', 'Tagihan Aktif')}</div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-2">${unpaidInvoices.length}</div>
+              <div class="text-xs font-semibold ${unpaidInvoices.length > 0 ? 'text-amber-700' : 'text-emerald-700'} mt-2">
+                ${unpaidInvoices.length > 0 ? formatIDR(unpaidInvoices[0].amount) : t('All invoices settled', 'Semua tagihan lunas')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-kode-line shadow-card">
+              <div class="text-xs font-semibold text-slate-500">${t('Level Roadmap Progress', 'Progres Roadmap Level')}</div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-2">${child.levelProgressPct}%</div>
+              <div class="text-xs font-semibold text-emerald-700 mt-2">${escapeHTML(child.program)}</div>
+            </div>
+          </section>
+
+          <!-- Latest Coach Feedback Card -->
+          ${child.reports[0] ? `
+            <div class="bg-white rounded-2xl border border-kode-line shadow-card p-5 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-kode-teal">${t('Latest Coach Feedback', 'Umpan Balik Pengajar Terbaru')}</span>
+                  <h3 class="text-base font-extrabold text-slate-900 mt-0.5">${escapeHTML(child.reports[0].module)}</h3>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-kode-tealSoft text-kode-teal">
+                  ★ ${escapeHTML(child.reports[0].rating)}
+                </span>
+              </div>
+              <p class="text-sm text-slate-600 mt-3 leading-relaxed">${escapeHTML(child.reports[0].summary)}</p>
+              <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <span>${t('By', 'Oleh')} <strong class="text-slate-800">${escapeHTML(child.reports[0].coach)}</strong> · ${escapeHTML(child.reports[0].date)}</span>
+                <button type="button" onclick="setNav('progress')" class="font-bold text-kode-teal hover:underline">
+                  ${t('All Progress Reports & Projects →', 'Semua Laporan & Proyek →')}
+                </button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 2: CLASS SCHEDULE & REPLACEMENT REQUEST
+    // =========================================================================
+    function renderScheduleView() {
+      const child = getActiveChild();
+
+      return `
+        ${renderTopBar('Schedule', t('Class Schedule', 'Jadwal Kelas Anak'))}
+
+        <div class="p-4 sm:p-7 space-y-5 max-w-[1440px]">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">${escapeHTML(child.name)} — ${escapeHTML(child.program)}</h2>
+              <p class="text-xs sm:text-sm text-slate-500">${t('Upcoming and completed sessions at', 'Sesi mendatang dan selesai di')} ${escapeHTML(child.branch)} Branch.</p>
+            </div>
+            <span class="px-3 py-1.5 rounded-full text-xs font-bold bg-kode-tealSoft text-kode-teal self-start sm:self-auto">
+              ${escapeHTML(child.coach)}
+            </span>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-kode-line shadow-card overflow-hidden">
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-left border-collapse min-w-[640px]">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-5">${t('Date & Time', 'Tanggal & Waktu')}</th>
+                    <th class="py-3.5 px-5">${t('Class & Room', 'Kelas & Ruangan')}</th>
+                    <th class="py-3.5 px-5">${t('Status', 'Status')}</th>
+                    <th class="py-3.5 px-5">${t('Attendance', 'Kehadiran')}</th>
+                    <th class="py-3.5 px-5 text-right">${t('Action', 'Aksi')}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${child.sessions.map(s => `
+                    <tr class="hover:bg-slate-50/70 transition">
+                      <td class="py-3.5 px-5">
+                        <div class="font-bold text-slate-900">${escapeHTML(s.day)} · ${escapeHTML(s.date)}</div>
+                        <div class="text-xs text-kode-teal font-semibold">${escapeHTML(s.time)}</div>
+                      </td>
+                      <td class="py-3.5 px-5">
+                        <div class="font-bold text-slate-900">${escapeHTML(s.className)}</div>
+                        <div class="text-xs text-slate-500">${escapeHTML(s.room)} · ${escapeHTML(s.coach)}</div>
+                      </td>
+                      <td class="py-3.5 px-5">${pillBadge(s.status)}</td>
+                      <td class="py-3.5 px-5 text-xs font-bold text-slate-700">${escapeHTML(s.attendance)}</td>
+                      <td class="py-3.5 px-5 text-right">
+                        ${s.status === 'Upcoming' ? `
+                          <button
+                            type="button"
+                            onclick="openReplacementModal('${s.id}')"
+                            class="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-kode-teal text-xs font-bold text-slate-700 hover:text-kode-teal transition"
+                          >
+                            ${t('Request Replacement', 'Ajukan Pengganti')}
+                          </button>
+                        ` : `<span class="text-xs text-slate-400">—</span>`}
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 3: CREDITS, PACKAGE RENEWAL & LEDGER
+    // =========================================================================
+    function renderCreditsView() {
+      const child = getActiveChild();
+      const selectedPkg = state.packages.find(p => p.code === state.selectedPackageCode) || state.packages[0];
+      let discountedTotal = selectedPkg.price;
+      let discountLabel = '';
+      if (state.appliedVoucherCode && state.vouchers[state.appliedVoucherCode]) {
+        const v = state.vouchers[state.appliedVoucherCode];
+        discountedTotal = Math.max(0, Math.round(selectedPkg.price * (1 - v.discountRate) - v.fixedAmount));
+        discountLabel = `${state.appliedVoucherCode} (${v.label})`;
+      }
+
+      return `
+        ${renderTopBar('Credits & Packages', t('Credits & Package Renewal', 'Kredit & Perpanjangan Paket'))}
+
+        <div class="p-4 sm:p-7 space-y-6 max-w-[1440px]">
+          <!-- Balance Banner -->
+          <div class="bg-white rounded-2xl border border-kode-line shadow-card p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <span class="text-xs font-bold text-kode-teal">${escapeHTML(child.name)} · ${escapeHTML(child.program)}</span>
+              <h2 class="text-2xl font-extrabold text-slate-900 mt-1">
+                ⚡ ${child.creditsRemaining} ${t('Session Credits Remaining', 'Sisa Kredit Sesi')}
+              </h2>
+              <p class="text-xs text-slate-500 mt-1">
+                ${t('Package validity until', 'Masa berlaku paket hingga')} <strong class="text-slate-700">${escapeHTML(child.expiresAt)}</strong> · 1 ${t('attended session = 1 credit', 'sesi hadir = 1 kredit')}.
+              </p>
+            </div>
+            ${pillBadge(child.status)}
+          </div>
+
+          <!-- Package Selector & Checkout Card -->
+          <div class="bg-white rounded-2xl border border-kode-line shadow-card p-5 sm:p-6 space-y-5">
+            <h3 class="text-base font-extrabold text-slate-900">${t('Select a Renewal Package', 'Pilih Paket Perpanjangan')}</h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${state.packages.map(pkg => {
+                const active = pkg.code === selectedPkg.code;
+                return `
+                  <button
+                    type="button"
+                    onclick="state.selectedPackageCode = '${pkg.code}'; saveParentState(); render();"
+                    class="text-left p-4 rounded-2xl border transition ${
+                      active
+                        ? 'border-kode-teal bg-kode-tealSoft/35 ring-2 ring-kode-teal/15'
+                        : 'border-slate-200 hover:border-kode-tealBorder'
+                    }"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-extrabold text-kode-teal">${escapeHTML(pkg.code)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">${escapeHTML(pkg.badge)}</span>
+                    </div>
+                    <div class="text-sm font-extrabold text-slate-900 mt-1.5">${escapeHTML(pkg.title)}</div>
+                    <div class="text-xs text-slate-500 mt-0.5">${pkg.credits} ${t('credits', 'kredit')} · ${escapeHTML(pkg.validity)}</div>
+                    <div class="text-base font-extrabold text-slate-900 mt-3">${formatIDR(pkg.price)}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Voucher & Summary -->
+            <div class="pt-4 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value="${escapeHTML(state.voucherInput)}"
+                  oninput="state.voucherInput = this.value;"
+                  placeholder="${t('Voucher code (e.g. KODE10)', 'Kode voucher (cth: KODE10)')}"
+                  class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold uppercase text-slate-800 outline-none focus:border-kode-teal"
+                />
+                <button
+                  type="button"
+                  onclick="applyVoucher()"
+                  class="px-4 py-2 rounded-xl border border-slate-200 hover:border-kode-teal text-xs font-bold text-slate-700 hover:text-kode-teal transition"
+                >
+                  ${t('Apply Voucher', 'Pakai Voucher')}
+                </button>
+                ${discountLabel ? `<span class="text-xs font-bold text-emerald-700">✓ ${escapeHTML(discountLabel)}</span>` : ''}
+              </div>
+
+              <div class="flex items-center gap-4">
+                <div class="text-right">
+                  <div class="text-[11px] text-slate-400 font-semibold">${t('Total to Invoice', 'Total Tagihan')}</div>
+                  <div class="text-lg font-extrabold text-slate-900">${formatIDR(discountedTotal)}</div>
+                </div>
+                <button
+                  type="button"
+                  onclick="createRenewalInvoice()"
+                  class="px-5 py-2.5 rounded-xl bg-kode-teal hover:bg-kode-tealMid text-white text-xs font-bold transition shadow-sm"
+                >
+                  ${t('Create Renewal Invoice →', 'Buat Tagihan Perpanjangan →')}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Credit Ledger Table -->
+          <div class="bg-white rounded-2xl border border-kode-line shadow-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100">
+              <h3 class="text-sm font-bold text-slate-900">${t('Credit Ledger History', 'Riwayat Mutasi Kredit')}</h3>
+            </div>
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-left border-collapse min-w-[540px]">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-5">${t('Date', 'Tanggal')}</th>
+                    <th class="py-3 px-5">${t('Activity', 'Keterangan')}</th>
+                    <th class="py-3 px-5">${t('Change', 'Perubahan')}</th>
+                    <th class="py-3 px-5 text-right">${t('Balance After', 'Saldo Akhir')}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs">
+                  ${child.ledger.map(item => `
+                    <tr>
+                      <td class="py-3 px-5 font-semibold text-slate-600">${escapeHTML(item.date)}</td>
+                      <td class="py-3 px-5 font-bold text-slate-800">${escapeHTML(item.desc)}</td>
+                      <td class="py-3 px-5 font-extrabold ${item.delta > 0 ? 'text-emerald-700' : 'text-rose-600'}">
+                        ${item.delta > 0 ? `+${item.delta}` : item.delta}
+                      </td>
+                      <td class="py-3 px-5 text-right font-extrabold text-slate-900">${item.balance} ${t('credits', 'kredit')}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 4: INVOICES & PAYMENT
+    // =========================================================================
+    function renderInvoicesView() {
+      const child = getActiveChild();
+
+      return `
+        ${renderTopBar('Invoices', t('Invoices & Payments', 'Tagihan & Pembayaran'))}
+
+        <div class="p-4 sm:p-7 space-y-5 max-w-[1440px]">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">${t('Invoices for', 'Daftar Tagihan')} ${escapeHTML(child.name)}</h2>
+            <p class="text-xs sm:text-sm text-slate-500">${t('Pay open invoices to grant session credits immediately.', 'Bayar tagihan aktif untuk langsung menambahkan kredit sesi.')}</p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4">
+            ${child.invoices.map(inv => `
+              <div class="bg-white rounded-2xl border border-kode-line shadow-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-extrabold text-kode-teal">${escapeHTML(inv.id)}</span>
+                    ${pillBadge(inv.status)}
+                    <span class="text-xs text-slate-400">· ${t('Due', 'Jatuh Tempo')}: ${escapeHTML(inv.dueDate)}</span>
+                  </div>
+                  <div class="text-base font-extrabold text-slate-900">${escapeHTML(inv.title)}</div>
+                  <div class="text-xs text-slate-500">
+                    ${inv.status === 'Paid'
+                      ? `${t('Paid on', 'Dibayar pada')} ${escapeHTML(inv.paidDate)} · ${escapeHTML(inv.method)}`
+                      : t('Awaiting payment via Virtual Account, QRIS, or E-Wallet', 'Menunggu pembayaran via Virtual Account, QRIS, atau E-Wallet')}
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-4">
+                  <div class="text-left lg:text-right">
+                    <div class="text-[11px] text-slate-400 font-semibold">${t('Amount (IDR)', 'Jumlah')}</div>
+                    <div class="text-xl font-extrabold text-slate-900">${formatIDR(inv.amount)}</div>
+                  </div>
+                  ${inv.status !== 'Paid' ? `
+                    <button
+                      type="button"
+                      onclick="payInvoice('${inv.id}', 'QRIS / Virtual Account')"
+                      class="px-5 py-2.5 rounded-xl bg-kode-teal hover:bg-kode-tealMid text-white text-xs font-bold transition shadow-sm"
+                    >
+                      ${t('Pay Now', 'Bayar Sekarang')}
+                    </button>
+                  ` : `
+                    <button
+                      type="button"
+                      onclick="window.print()"
+                      class="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
+                    >
+                      ${t('Receipt', 'Kwitansi')}
+                    </button>
+                  `}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 5: PROGRESS & PROJECT SHOWCASE
+    // =========================================================================
+    function renderProgressView() {
+      const child = getActiveChild();
+
+      return `
+        ${renderTopBar('Progress', t('Progress Reports & Projects', 'Laporan Progres & Proyek'))}
+
+        <div class="p-4 sm:p-7 space-y-6 max-w-[1440px]">
+          <div class="bg-white rounded-2xl border border-kode-line shadow-card p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">${escapeHTML(child.name)} — ${escapeHTML(child.program)}</h2>
+                <p class="text-xs text-slate-500">${t('Curriculum roadmap completion and published coach evaluations.', 'Penyelesaian roadmap kurikulum dan evaluasi pengajar.')}</p>
+              </div>
+              <span class="text-sm font-extrabold text-kode-teal">${child.levelProgressPct}% ${t('Completed', 'Selesai')}</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full bg-kode-teal" style="width: ${child.levelProgressPct}%"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${child.reports.map(rep => `
+              <div class="bg-white rounded-2xl border border-kode-line shadow-card p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-kode-tealSoft text-kode-teal">${escapeHTML(rep.projectTag)}</span>
+                  <span class="text-xs font-extrabold text-amber-600">★ ${escapeHTML(rep.rating)}</span>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-900">${escapeHTML(rep.module)}</h3>
+                <div class="text-xs font-bold text-slate-700">${t('Project Output', 'Hasil Proyek')}: <span class="text-kode-teal">${escapeHTML(rep.project)}</span></div>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+                  “${escapeHTML(rep.summary)}”
+                </p>
+                <div class="text-[11px] text-slate-400 font-semibold pt-1">
+                  ${escapeHTML(rep.coach)} · ${escapeHTML(rep.date)}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Post-Session Class Documentation & Parent Feedback Section -->
+          ${(() => {
+            const completedSessions = child.sessions.filter(s => s.status === 'Completed');
+            const selectedSes = completedSessions.find(s => s.id === state.activeDocSessionId) || completedSessions[0] || child.sessions[0];
+            const doc = state.sessionDocs[selectedSes.id] || {
+              docTitle: `${selectedSes.className} — ${t('Session Wrap-Up Documentation', 'Dokumentasi Selesai Sesi')}`,
+              capturedAt: `${selectedSes.date} · ${selectedSes.time}`,
+              photoCaption: `${t('Completed session documentation for', 'Dokumentasi selesai sesi untuk')} ${selectedSes.className} (${selectedSes.room}).`,
+              highlights: [t('Attendance recorded', 'Absensi tercatat'), t('Coach summary shared', 'Ringkasan pengajar dibagikan')],
+              mediaItems: [
+                {
+                  id: 'MED-DEF-1',
+                  type: 'photo',
+                  title: `${selectedSes.className} ${t('Classroom Photo', 'Foto Kelas')}`,
+                  durationOrMeta: `1440×1080 · ${selectedSes.room}`,
+                  capturedAt: `${selectedSes.date} · ${selectedSes.time}`,
+                  caption: `${t('Post-session classroom photo for', 'Foto dokumentasi setelah sesi untuk')} ${child.name}.`
+                },
+                {
+                  id: 'MED-DEF-2',
+                  type: 'video',
+                  title: `${selectedSes.className} ${t('Session Recap Video', 'Video Ringkasan Sesi')}`,
+                  durationOrMeta: '00:38 · MP4',
+                  capturedAt: `${selectedSes.date} · ${selectedSes.time}`,
+                  caption: `${t('Short video recap from the completed class session.', 'Rekaman video singkat dari sesi kelas yang telah selesai.')}`
+                }
+              ],
+              parentFeedback: null
+            };
+            const mediaItems = Array.isArray(doc.mediaItems) ? doc.mediaItems : [];
+            const currentFeedback = doc.parentFeedback;
+
+            return `
+              <div class="bg-white rounded-2xl border border-kode-line shadow-card p-5 sm:p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-kode-teal">
+                      ${t('Post-Session Documentation & Parent Feedback', 'Dokumentasi Selesai Sesi & Feedback Orang Tua')}
+                    </span>
+                    <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">
+                      ${t('Completed Class Documentation', 'Dokumentasi Selesai Kelas')} — ${escapeHTML(child.name)}
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                      ${t('Review documentation after each finished session and share your feedback with the branch.', 'Lihat dokumentasi setelah sesi selesai dan kirimkan feedback Anda ke cabang.')}
+                    </p>
+                  </div>
+
+                  <!-- Completed Session Switcher -->
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${completedSessions.map(cs => {
+                      const active = cs.id === selectedSes.id;
+                      return `
+                        <button
+                          type="button"
+                          onclick="selectSessionDoc('${cs.id}')"
+                          class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                            active
+                              ? 'bg-kode-teal text-white border-kode-teal'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-kode-tealBorder'
+                          }"
+                        >
+                          ${escapeHTML(cs.date)}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  <!-- Left: Session Documentation Card -->
+                  <div class="lg:col-span-6 rounded-2xl border border-slate-200/90 bg-slate-50/60 p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                        ✓ ${t('Session Completed', 'Sesi Selesai')} · ${escapeHTML(selectedSes.date)}
+                      </span>
+                      <span class="text-[11px] font-semibold text-slate-400">${escapeHTML(doc.capturedAt)}</span>
+                    </div>
+
+                    <!-- Visual Session Snapshot Card -->
+                    <div class="rounded-2xl bg-gradient-to-br from-kode-tealDark via-kode-teal to-kode-tealMid text-white p-4 space-y-2">
+                      <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-teal-100">
+                        <span>📸 ${escapeHTML(selectedSes.className)} · ${escapeHTML(selectedSes.room)}</span>
+                        <span>${escapeHTML(selectedSes.coach)}</span>
+                      </div>
+                      <div class="text-base font-extrabold">${escapeHTML(doc.docTitle)}</div>
+                      <p class="text-xs text-teal-50/90 leading-relaxed">${escapeHTML(doc.photoCaption)}</p>
+                    </div>
+
+                    <!-- Photo & Video Documentation Gallery -->
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          ${t('Photos & Videos Documentation', 'Dokumentasi Foto & Video')} (${mediaItems.length})
+                        </div>
+                        <span class="text-[11px] font-semibold text-kode-teal">
+                          ${t('Tap item to preview', 'Klik untuk melihat')}
+                        </span>
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${mediaItems.map(item => {
+                          const isVideo = item.type === 'video';
+                          return `
+                            <button
+                              type="button"
+                              onclick="openMediaPreview('${selectedSes.id}', '${item.id}')"
+                              class="group text-left rounded-2xl border border-slate-200 bg-white hover:border-kode-teal transition overflow-hidden shadow-2xs"
+                            >
+                              <div class="h-28 w-full ${
+                                isVideo
+                                  ? 'bg-gradient-to-br from-slate-900 via-kode-tealDark to-kode-teal'
+                                  : 'bg-gradient-to-br from-kode-tealSoft via-teal-100/70 to-emerald-50'
+                              } p-3 flex flex-col justify-between">
+                                <div class="flex items-center justify-between gap-1">
+                                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                                    isVideo ? 'bg-amber-400 text-slate-950' : 'bg-white text-kode-teal'
+                                  }">
+                                    ${isVideo ? '🎥 ' + t('Video', 'Video') : '🖼️ ' + t('Photo', 'Foto')}
+                                  </span>
+                                  <span class="text-[10px] font-bold ${isVideo ? 'text-teal-100' : 'text-slate-600'}">
+                                    ${escapeHTML(item.durationOrMeta)}
+                                  </span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                  <span class="text-xs font-extrabold ${isVideo ? 'text-white' : 'text-slate-900'} line-clamp-1">
+                                    ${escapeHTML(item.title)}
+                                  </span>
+                                  <span class="w-7 h-7 rounded-full ${
+                                    isVideo ? 'bg-white/20 text-white' : 'bg-kode-teal text-white'
+                                  } flex items-center justify-center text-xs font-bold shrink-0">
+                                    ${isVideo ? '▶' : '🔍'}
+                                  </span>
+                                </div>
+                              </div>
+                              <div class="p-2.5">
+                                <div class="text-[11px] text-slate-600 line-clamp-2 leading-snug">${escapeHTML(item.caption)}</div>
+                                <div class="text-[10px] text-slate-400 font-semibold mt-1">${escapeHTML(item.capturedAt)}</div>
+                              </div>
+                            </button>
+                          `;
+                        }).join('')}
+                      </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        ${t('Session Highlights', 'Sorotan Sesi')}
+                      </div>
+                      <div class="flex flex-wrap gap-2">
+                        ${doc.highlights.map(h => `
+                          <span class="px-3 py-1 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700">
+                            • ${escapeHTML(h)}
+                          </span>
+                        `).join('')}
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Right: Parent Feedback Form & Saved Response -->
+                  <div class="lg:col-span-6 rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                      <div>
+                        <h4 class="text-sm font-extrabold text-slate-900">
+                          ${t('Parent Feedback for This Session', 'Masukkan Feedback Orang Tua untuk Sesi Ini')}
+                        </h4>
+                        <p class="text-xs text-slate-500">
+                          ${t('How did your child feel after this session?', 'Bagaimana respons anak Anda setelah sesi ini?')}
+                        </p>
+                      </div>
+                      ${currentFeedback ? `
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-kode-tealSoft text-kode-teal">
+                          ★ ${currentFeedback.rating}/5 ${t('Sent', 'Terkirim')}
+                        </span>
+                      ` : ''}
+                    </div>
+
+                    <form onsubmit="submitParentSessionFeedback(event, '${selectedSes.id}')" class="space-y-3.5 text-xs">
+                      <div>
+                        <label class="block font-bold text-slate-700 mb-1.5">
+                          ${t('Session Experience Rating', 'Penilaian Sesi')}
+                        </label>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          ${[1, 2, 3, 4, 5].map(star => {
+                            const active = Number(state.feedbackDraftRating) === star;
+                            return `
+                              <button
+                                type="button"
+                                onclick="state.feedbackDraftRating = ${star}; render();"
+                                class="px-3 py-1.5 rounded-xl font-bold border transition ${
+                                  active
+                                    ? 'bg-amber-400 text-slate-950 border-amber-500'
+                                    : 'bg-white text-slate-600 border-slate-200 hover:border-amber-300'
+                                }"
+                              >
+                                ${star} ★
+                              </button>
+                            `;
+                          }).join('')}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label for="parentSessionFeedbackInput" class="block font-bold text-slate-700 mb-1">
+                          ${t('Your Feedback / Notes', 'Feedback / Catatan Anda')}
+                        </label>
+                        <textarea
+                          id="parentSessionFeedbackInput"
+                          rows="3"
+                          required
+                          value="${escapeHTML(state.feedbackDraftComment)}"
+                          oninput="state.feedbackDraftComment = this.value;"
+                          placeholder="${t('Share feedback on pacing, coach explanation, or your child’s enthusiasm...', 'Tulis feedback mengenai penyampaian pengajar, durasi, atau antusiasme anak...')}"
+                          class="w-full rounded-xl border border-slate-200 focus:border-kode-teal p-3 text-xs text-slate-800 outline-none"
+                        ></textarea>
+                      </div>
+
+                      <div class="flex items-center justify-between gap-2 pt-1">
+                        <span class="text-[11px] text-slate-400">
+                          ${currentFeedback ? `${t('Last updated', 'Terakhir diperbarui')}: ${escapeHTML(currentFeedback.submittedAt)}` : t('Not submitted yet for this session', 'Belum ada feedback untuk sesi ini')}
+                        </span>
+                        <button
+                          type="submit"
+                          class="px-4 py-2.5 rounded-xl bg-kode-teal hover:bg-kode-tealMid text-white font-bold transition shadow-sm"
+                        >
+                          ${currentFeedback ? t('Update Feedback', 'Perbarui Feedback') : t('Submit Feedback', 'Kirim Feedback')}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            `;
+          })()}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 6: BOOK TRIAL CLASS
+    // =========================================================================
+    function renderTrialBookingView() {
+      return `
+        ${renderTopBar('Book Trial', t('Book a Trial Class', 'Pesan Kelas Trial'))}
+
+        <div class="p-4 sm:p-7 space-y-6 max-w-[1440px]">
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <form onsubmit="submitTrialBooking(event)" class="xl:col-span-6 bg-white rounded-2xl border border-kode-line shadow-card p-5 sm:p-6 space-y-4">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">${t('Schedule Introductory Trial Session', 'Jadwalkan Sesi Trial Perkenalan')}</h2>
+                <p class="text-xs text-slate-500 mt-0.5">${t('Book a trial for another child or a friend at Kodecoon.', 'Pesan sesi trial untuk anak lainnya atau teman.')}</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">${t('Child Name', 'Nama Anak')}</label>
+                  <input
+                    type="text"
+                    required
+                    value="${escapeHTML(state.trialForm.childName)}"
+                    oninput="state.trialForm.childName = this.value;"
+                    placeholder="${t('e.g. Daniel Wijaya', 'cth: Daniel Wijaya')}"
+                    class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-slate-800 outline-none focus:border-kode-teal"
+                  />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">${t('Age (Years)', 'Usia (Tahun)')}</label>
+                  <input
+                    type="number"
+                    min="6"
+                    max="17"
+                    value="${escapeHTML(state.trialForm.childAge)}"
+                    oninput="state.trialForm.childAge = this.value;"
+                    class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-slate-800 outline-none focus:border-kode-teal"
+                  />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">${t('Program Track', 'Program')}</label>
+                  <select
+                    onchange="state.trialForm.program = this.value;"
+                    class="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-semibold text-slate-800 bg-white outline-none focus:border-kode-teal"
+                  >
+                    ${['Robotics', 'Web Coder', 'App Creator', 'Python'].map(p => `<option value="${p}" ${state.trialForm.program === p ? 'selected' : ''}>${p}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">${t('Branch', 'Cabang')}</label>
+                  <select
+                    onchange="state.trialForm.branch = this.value;"
+                    class="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-semibold text-slate-800 bg-white outline-none focus:border-kode-teal"
+                  >
+                    <option value="Setiabudi" ${state.trialForm.branch === 'Setiabudi' ? 'selected' : ''}>Setiabudi</option>
+                    <option value="BSD" ${state.trialForm.branch === 'BSD' ? 'selected' : ''}>BSD</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">${t('Preferred Date', 'Tanggal Pilihan')}</label>
+                  <input
+                    type="date"
+                    value="${escapeHTML(state.trialForm.date)}"
+                    oninput="state.trialForm.date = this.value;"
+                    class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-slate-800 outline-none focus:border-kode-teal"
+                  />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">${t('Time Slot (WIB)', 'Slot Waktu (WIB)')}</label>
+                  <select
+                    onchange="state.trialForm.timeSlot = this.value;"
+                    class="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-semibold text-slate-800 bg-white outline-none focus:border-kode-teal"
+                  >
+                    <option value="11:00 – 12:00 WIB">11:00 – 12:00 WIB</option>
+                    <option value="14:00 – 15:00 WIB">14:00 – 15:00 WIB</option>
+                    <option value="16:00 – 17:00 WIB">16:00 – 17:00 WIB</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="text-xs">
+                <label class="block font-bold text-slate-700 mb-1">${t('Coding Experience / Notes', 'Pengalaman / Catatan')}</label>
+                <textarea
+                  rows="2"
+                  value="${escapeHTML(state.trialForm.notes)}"
+                  oninput="state.trialForm.notes = this.value;"
+                  placeholder="${t('Optional notes on interests or prior experience...', 'Catatan minat atau pengalaman sebelumnya...')}"
+                  class="w-full rounded-xl border border-slate-200 p-3 text-slate-800 outline-none focus:border-kode-teal"
+                ></textarea>
+              </div>
+
+              <button
+                type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-kode-teal hover:bg-kode-tealMid text-white text-xs font-bold transition shadow-sm"
+              >
+                ${t('Confirm Trial Booking', 'Konfirmasi Jadwal Trial')}
+              </button>
+            </form>
+
+            <div class="xl:col-span-6 bg-white rounded-2xl border border-kode-line shadow-card p-5 sm:p-6 space-y-3">
+              <h3 class="text-base font-extrabold text-slate-900">${t('Scheduled Trial Bookings', 'Jadwal Trial Terdaftar')} (${state.bookedTrials.length})</h3>
+              ${state.bookedTrials.map(tr => `
+                <div class="p-4 rounded-2xl border border-slate-200/90 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-sm text-slate-900">${escapeHTML(tr.childName)} (${escapeHTML(tr.age)} yrs)</span>
+                    ${pillBadge(tr.status)}
+                  </div>
+                  <div class="text-xs font-bold text-kode-teal">${escapeHTML(tr.program)} · ${escapeHTML(tr.branch)} Branch</div>
+                  <div class="text-xs text-slate-500">${escapeHTML(tr.date)} · ${escapeHTML(tr.timeSlot)}</div>
+                  <div class="text-xs text-slate-500">${escapeHTML(tr.notes)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // REPLACEMENT MODAL & TOAST
+    // =========================================================================
+    function renderMediaPreviewModal() {
+      if (!state.mediaPreviewModalOpen || !state.activeMediaItem) return '';
+      const media = state.activeMediaItem;
+      const isVideo = media.type === 'video';
+
+      return `
+        <div class="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase ${
+                  isVideo ? 'bg-amber-100 text-amber-900' : 'bg-kode-tealSoft text-kode-teal'
+                }">
+                  ${isVideo ? '🎥 ' + t('Video Documentation', 'Dokumentasi Video') : '🖼️ ' + t('Photo Documentation', 'Dokumentasi Foto')}
+                </span>
+                <span class="text-xs font-semibold text-slate-400">${escapeHTML(media.durationOrMeta)}</span>
+              </div>
+              <button
+                type="button"
+                onclick="state.mediaPreviewModalOpen = false; state.activeMediaItem = null; render();"
+                class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div class="rounded-2xl ${
+              isVideo
+                ? 'bg-gradient-to-br from-slate-900 via-kode-tealDark to-kode-teal text-white'
+                : 'bg-gradient-to-br from-kode-tealSoft via-teal-100 to-emerald-50 text-slate-900'
+            } p-6 min-h-[190px] flex flex-col justify-between">
+              <div class="text-xs font-bold opacity-75">${escapeHTML(media.capturedAt)}</div>
+              <div class="my-4 flex flex-col items-center justify-center text-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl ${
+                  isVideo ? 'bg-white/15 text-amber-300' : 'bg-white text-kode-teal shadow-sm'
+                } flex items-center justify-center text-2xl font-extrabold">
+                  ${isVideo ? '▶' : '📸'}
+                </div>
+                <div class="text-base font-extrabold">${escapeHTML(media.title)}</div>
+                <div class="text-xs ${isVideo ? 'text-teal-100/90' : 'text-slate-600'} max-w-sm">
+                  ${escapeHTML(media.caption)}
+                </div>
+              </div>
+              ${isVideo ? `
+                <div class="space-y-1">
+                  <div class="w-full h-1.5 rounded-full bg-white/20 overflow-hidden">
+                    <div class="w-2/5 h-full rounded-full bg-amber-400"></div>
+                  </div>
+                  <div class="flex justify-between text-[10px] font-bold text-teal-100/80">
+                    <span>00:16</span>
+                    <span>${escapeHTML(media.durationOrMeta)}</span>
+                  </div>
+                </div>
+              ` : `
+                <div class="text-[11px] font-semibold text-kode-tealDark text-center">
+                  ${t('Approved classroom photo documentation', 'Foto dokumentasi kelas yang telah disetujui')}
+                </div>
+              `}
+            </div>
+
+            <div class="flex items-center justify-end">
+              <button
+                type="button"
+                onclick="state.mediaPreviewModalOpen = false; state.activeMediaItem = null; render();"
+                class="px-5 py-2.5 rounded-xl bg-kode-teal hover:bg-kode-tealMid text-white text-xs font-bold"
+              >
+                ${t('Close Preview', 'Tutup Pratinjau')}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReplacementModal() {
+      if (!state.replacementModalOpen) return '';
+      const child = getActiveChild();
+
+      return `
+        <div class="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-slate-900">${t('Request Excused Absence & Makeup', 'Ajukan Izin & Jadwal Pengganti')}</h3>
+              <button type="button" onclick="state.replacementModalOpen = false; render();" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100">✕</button>
+            </div>
+            <form onsubmit="submitReplacementRequest(event)" class="space-y-3.5 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">${t('Session', 'Sesi')}</label>
+                <select
+                  onchange="state.replacementSessionId = this.value;"
+                  class="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-semibold text-slate-800 bg-white outline-none focus:border-kode-teal"
+                >
+                  ${child.sessions.filter(s => s.status === 'Upcoming').map(s => `
+                    <option value="${s.id}" ${state.replacementSessionId === s.id ? 'selected' : ''}>
+                      ${escapeHTML(s.date)} · ${escapeHTML(s.className)} (${escapeHTML(s.time)})
+                    </option>
+                  `).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">${t('Reason', 'Alasan')}</label>
+                <input
+                  type="text"
+                  value="${escapeHTML(state.replacementReason)}"
+                  oninput="state.replacementReason = this.value;"
+                  required
+                  class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-slate-800 outline-none focus:border-kode-teal"
+                />
+              </div>
+              <div class="pt-2 flex items-center justify-end gap-2">
+                <button type="button" onclick="state.replacementModalOpen = false; render();" class="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-600">
+                  ${t('Cancel', 'Batal')}
+                </button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-kode-teal hover:bg-kode-tealMid text-white font-bold">
+                  ${t('Submit Request', 'Kirim Permintaan')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderToast() {
+      if (!state.toast) return '';
+      return `
+        <div class="no-print fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl bg-kode-tealDark text-white shadow-float flex items-center gap-2.5 text-xs font-bold">
+          <span>✓</span>
+          <span>${escapeHTML(state.toast)}</span>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // ROOT RENDER LOOP
+    // =========================================================================
+    function render() {
+      const root = document.getElementById('app');
+      let body = '';
+
+      switch (state.activeNav) {
+        case 'schedule':
+          body = renderScheduleView();
+          break;
+        case 'credits':
+          body = renderCreditsView();
+          break;
+        case 'invoices':
+          body = renderInvoicesView();
+          break;
+        case 'progress':
+          body = renderProgressView();
+          break;
+        case 'trial':
+          body = renderTrialBookingView();
+          break;
+        case 'home':
+        default:
+          body = renderHomeView();
+          break;
+      }
+
+      root.innerHTML = `
+        ${renderSidebar()}
+        <main class="flex-1 min-w-0 flex flex-col">
+          ${body}
+        </main>
+        ${renderReplacementModal()}
+        ${renderMediaPreviewModal()}
+        ${renderToast()}
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>

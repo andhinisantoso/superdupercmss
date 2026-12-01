@@ -1,0 +1,2151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kodecoon — Teacher App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            kode: {
+              teal: '#0F766E',
+              tealDark: '#064E49',
+              tealMid: '#0D9488',
+              tealSoft: '#E6F4F1',
+              tealBorder: '#BCE3DC',
+              bg: '#F4F7F6',
+              ink: '#0F172A',
+              muted: '#64748B',
+              line: '#E2E8F0',
+              amber: '#D97706',
+              amberSoft: '#FEF3C7',
+              rose: '#DC2626',
+              roseSoft: '#FEE2E2',
+              emerald: '#059669',
+              emeraldSoft: '#D1FAE5',
+            }
+          },
+          boxShadow: {
+            card: '0 2px 10px -2px rgba(15, 23, 42, 0.04), 0 1px 3px 0 rgba(15, 23, 42, 0.03)',
+            float: '0 10px 25px -5px rgba(15, 118, 110, 0.22)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #F4F7F6;
+      color: #0F172A;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    .hero-teal-gradient {
+      background: radial-gradient(circle at 88% 20%, rgba(45, 212, 191, 0.22) 0%, rgba(15, 118, 110, 0) 45%),
+                  radial-gradient(circle at 96% 85%, rgba(20, 184, 166, 0.25) 0%, rgba(6, 78, 73, 0) 48%),
+                  linear-gradient(115deg, #073B37 0%, #0A5C55 52%, #0F766E 100%);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-kode-tealSoft selection:text-kode-teal">
+  <div id="app" class="min-h-screen flex flex-col lg:flex-row"></div>
+
+  <script>
+    // =========================================================================
+    // KODECOON TEACHER APP — STATE & MOCK DATA STORE
+    // =========================================================================
+    const STORAGE_KEY = 'kodecoon_teacher_app_v1';
+
+    const DEFAULT_STATE = {
+      activeNav: 'today', // 'today' | 'schedule' | 'trials' | 'curriculum' | 'performance' | 'earnings'
+      sidebarCollapsed: false,
+      mobileMenuOpen: false,
+      locale: 'en', // 'en' | 'id'
+      teacher: {
+        id: 'TCH-01',
+        name: 'Maya Lestari',
+        initials: 'ML',
+        role: 'Senior Instructor',
+        branchCode: 'STB',
+        branchName: 'Setiabudi',
+        fullBranch: 'Setiabudi Branch',
+        teachingHoursCompleted: 40,
+        teachingHoursTarget: 40,
+        attendanceRate: '100%',
+        trialConversionRate: '78.5%',
+        badge: 'Top Performer',
+        baseSalary: 7000000,
+        teachingBonus: 1750000,
+        trialBonus: 750000,
+        payrollStatus: 'Paid',
+        payPeriod: 'October 2026',
+        offlineQueueCount: 0,
+        lastSyncedAt: 'Just now'
+      },
+      notifications: [
+        { id: 'N-1', title: 'Attendance due: Python PCB2', desc: '16:00 – 17:30 WIB · Lab A · 6 students', time: '12m ago', unread: true, tag: 'Action' },
+        { id: 'N-2', title: 'Trial Class scheduled with Leo Vance', desc: 'Robotic Coder Basic · 15:30 WIB · Room 101', time: '1h ago', unread: true, tag: 'Trial' },
+        { id: 'N-3', title: 'CM approved 2 progress reports', desc: 'Nathan Wijaya & Julian Vance published to parents', time: '3h ago', unread: false, tag: 'Report' },
+        { id: 'N-4', title: 'Replacement slot confirmed', desc: 'Scratch Junior cover swapped with Coach Rian', time: 'Yesterday', unread: false, tag: 'Schedule' }
+      ],
+      notificationsOpen: false,
+      selectedSessionId: 'SES-102',
+      sessionDetailTab: 'attendance', // 'attendance' | 'notes' | 'report'
+      scheduleFilterClass: 'ALL',
+      scheduleTypeFilter: 'ALL', // 'ALL' | 'Regular' | 'Advanced' | 'Workshop' | 'Trial'
+      scheduleViewMode: 'list', // 'list' | 'week'
+      weekOffset: 0,
+      curriculumTrack: 'Robotics',
+      expandedLevelId: 'LVL-R1',
+      trialStatusFilter: 'ALL', // 'ALL' | 'Scheduled' | 'Completed' | 'Enrolled'
+      selectedTrialId: null,
+      replacementModalOpen: false,
+      replacementForm: {
+        sessionId: 'SES-104',
+        reason: 'Excused medical / personal leave',
+        preferredSlot: 'Thu 03 Dec · 16:00 – 17:30 WIB',
+        notes: ''
+      },
+      toast: null,
+      sessions: [
+        {
+          id: 'SES-101',
+          code: 'WEB-ADV-08',
+          title: 'Web Dev Advanced',
+          program: 'Web Coder',
+          level: 'Level 2 · Responsive UI & JS',
+          module: 'Module 4: Interactive DOM & State',
+          topic: 'Building Todo & Credit Tracker Widgets',
+          projectOutput: 'Interactive Task & Credit Dashboard',
+          materials: ['Laptops charged', 'VS Code starter pack', 'CSS Grid cheat sheet'],
+          dayLabel: 'WED',
+          dateNum: '02',
+          fullDate: '2026-12-02',
+          timeSlot: '13:30 – 15:00',
+          timezone: 'WIB',
+          room: 'Lab A',
+          type: 'Advanced',
+          status: 'Completed',
+          attendanceSubmitted: true,
+          reportStatus: 'Approved',
+          sessionNotes: 'Students grasped event listeners quickly. Nathan finished extra credit styling.',
+          students: [
+            { id: 'STD-9021', name: 'Nathan Wijaya', code: '#STD-9021', age: 12, credits: 1, totalCredits: 12, status: 'Low Credit', allergy: 'None', attendance: 'Present', note: 'Strong JS logic; parent reminded about low credit.' },
+            { id: 'STD-9024', name: 'Julian Vance', code: '#STD-9024', age: 11, credits: 10, totalCredits: 12, status: 'Active', allergy: 'Peanut', attendance: 'Present', note: 'Clean component structure and good debugging habits.' },
+            { id: 'STD-9028', name: 'Clarissa Tan', code: '#STD-9028', age: 12, credits: 2, totalCredits: 12, status: 'Renewal Due', allergy: 'None', attendance: 'Present', note: 'Completed layout task ahead of schedule.' },
+            { id: 'STD-9031', name: 'Raka Pratama', code: '#STD-9031', age: 13, credits: 8, totalCredits: 12, status: 'Active', allergy: 'None', attendance: 'Late', note: 'Arrived 10m late due to traffic; caught up on lab.' }
+          ]
+        },
+        {
+          id: 'SES-102',
+          code: 'PYT-PCB2-11',
+          title: 'Python PCB2',
+          program: 'Python',
+          level: 'Level 2 · Loops, Lists & Logic',
+          module: 'Module 5: Data Structures & Mini Games',
+          topic: 'Dictionaries, Tuples & Scoreboard Logic',
+          projectOutput: 'CLI Quiz & High-Score Manager',
+          materials: ['Python 3.12 lab environment', 'Worksheet #5', 'Sample datasets'],
+          dayLabel: 'WED',
+          dateNum: '02',
+          fullDate: '2026-12-02',
+          timeSlot: '16:00 – 17:30',
+          timezone: 'WIB',
+          room: 'Lab A',
+          type: 'Regular',
+          status: 'In Progress',
+          attendanceSubmitted: false,
+          reportStatus: 'Draft',
+          sessionNotes: 'Focus on dictionary key-value lookups before starting the mini game.',
+          students: [
+            { id: 'STD-9021', name: 'Nathan Wijaya', code: '#STD-9021', age: 12, credits: 1, totalCredits: 12, status: 'Low Credit', allergy: 'None', attendance: 'Present', note: 'Ready for nested dictionary challenge.' },
+            { id: 'STD-9022', name: 'Hagia Pratama', code: '#STD-9022', age: 11, credits: 1, totalCredits: 12, status: 'Low Credit', allergy: 'None', attendance: 'Present', note: 'Needs gentle reminder on indentation.' },
+            { id: 'STD-9035', name: 'Keisha Putri', code: '#STD-9035', age: 11, credits: 9, totalCredits: 12, status: 'Active', allergy: 'Dust', attendance: 'Present', note: 'Great accuracy on list comprehensions.' },
+            { id: 'STD-9039', name: 'Bima Santoso', code: '#STD-9039', age: 12, credits: 6, totalCredits: 12, status: 'Active', allergy: 'None', attendance: 'Excused', note: 'Excused school camp; eligible for replacement slot.' }
+          ]
+        },
+        {
+          id: 'SES-103',
+          code: 'ROB-BOT-04',
+          title: 'Robotics Workshop: Smart Bot',
+          program: 'Robotics',
+          level: 'Level 1 · Sensors & Actuators',
+          module: 'Module 2: Ultrasonic & Line Sensors',
+          topic: 'Obstacle Avoidance Calibration',
+          projectOutput: 'Autonomous Obstacle-Dodging Bot',
+          materials: ['Kodecoon Bot Kit v2', 'Ultrasonic sensor module', 'AA batteries', 'Track mat'],
+          dayLabel: 'THU',
+          dateNum: '03',
+          fullDate: '2026-12-03',
+          timeSlot: '14:00 – 15:30',
+          timezone: 'WIB',
+          room: 'Room 101',
+          type: 'Workshop',
+          status: 'Scheduled',
+          attendanceSubmitted: false,
+          reportStatus: 'Pending',
+          sessionNotes: 'Check sensor threshold values on bright vs. matte floor mats.',
+          students: [
+            { id: 'STD-9041', name: 'Clara Setya', code: '#STD-9041', age: 11, credits: 7, totalCredits: 12, status: 'Active', allergy: 'None', attendance: 'Present', note: 'Birthday today! Prepare celebratory shoutout.' },
+            { id: 'STD-9044', name: 'Kevin Pratama', code: '#STD-9044', age: 9, credits: 5, totalCredits: 12, status: 'Active', allergy: 'None', attendance: 'Present', note: 'Enjoys wiring servo motors.' },
+            { id: 'STD-9048', name: 'Arisya Putri', code: '#STD-9048', age: 14, credits: 11, totalCredits: 12, status: 'Active', allergy: 'None', attendance: 'Present', note: 'Mentors younger peers cleanly.' }
+          ]
+        },
+        {
+          id: 'SES-104',
+          code: 'APP-MBL-06',
+          title: 'App Creator Studio',
+          program: 'App Creator',
+          level: 'Level 2 · Mobile UI & Navigation',
+          module: 'Module 3: Multi-Screen Flows',
+          topic: 'Bottom Tabs, Cards & Form Validation',
+          projectOutput: 'Pocket Habit & Study Planner App',
+          materials: ['Tablets & iPads', 'Figma wireframes', 'UI icon pack'],
+          dayLabel: 'FRI',
+          dateNum: '04',
+          fullDate: '2026-12-04',
+          timeSlot: '15:00 – 16:30',
+          timezone: 'WIB',
+          room: 'Lab B',
+          type: 'Regular',
+          status: 'Replacement Pending',
+          attendanceSubmitted: false,
+          reportStatus: 'Pending',
+          sessionNotes: 'Replacement requested due to Friday afternoon branch briefing.',
+          students: [
+            { id: 'STD-9050', name: 'Nadia Kusuma', code: '#STD-9050', age: 12, credits: 4, totalCredits: 12, status: 'Active', allergy: 'None', attendance: 'Present', note: 'Strong visual sense for color hierarchy.' },
+            { id: 'STD-9052', name: 'Davin Wijaya', code: '#STD-9052', age: 13, credits: 8, totalCredits: 12, status: 'Active', allergy: 'None', attendance: 'Present', note: 'Good prototyping speed.' }
+          ]
+        },
+        {
+          id: 'SES-105',
+          code: 'PYT-AI-09',
+          title: 'Python AI & Data Lab',
+          program: 'Python',
+          level: 'Level 3 · Applied Data & ML Intro',
+          module: 'Module 6: Pattern Classification',
+          topic: 'Training a Simple Decision Tree',
+          projectOutput: 'Study Recommendation Classifier',
+          materials: ['Jupyter / Colab notebooks', 'CSV sample set'],
+          dayLabel: 'SAT',
+          dateNum: '05',
+          fullDate: '2026-12-05',
+          timeSlot: '10:00 – 11:30',
+          timezone: 'WIB',
+          room: 'Lab A',
+          type: 'Advanced',
+          status: 'Scheduled',
+          attendanceSubmitted: false,
+          reportStatus: 'Pending',
+          sessionNotes: 'Saturday morning cohort — high focus group.',
+          students: [
+            { id: 'STD-9024', name: 'Julian Vance', code: '#STD-9024', age: 11, credits: 10, totalCredits: 12, status: 'Active', allergy: 'Peanut', attendance: 'Present', note: 'Curious about feature importance.' },
+            { id: 'STD-9056', name: 'Sasha Lim', code: '#STD-9056', age: 13, credits: 9, totalCredits: 12, status: 'Active', allergy: 'None', attendance: 'Present', note: 'Accurate data cleaning notes.' }
+          ]
+        }
+      ],
+      trials: [
+        {
+          id: 'TRL-201',
+          studentName: 'Leo Vance',
+          initials: 'LV',
+          age: 10,
+          grade: 'Grade 5',
+          parentName: 'Sarah Vance',
+          parentPhone: '+62 812-9988-123',
+          consultant: 'Central Manager (Alexandra)',
+          program: 'Robotics',
+          trackLabel: 'Robotic Coder Basic',
+          date: '2026-12-02',
+          time: '15:30 WIB',
+          room: 'Room 101',
+          background: 'Basic Scratch before',
+          notes: 'Interested in building smart bots & sensors',
+          status: 'Scheduled',
+          feedback: {
+            engagement: 5,
+            aptitude: 'High',
+            recommendation: 'Enroll in Robotics Level 1 (12-Session Regular Pack)',
+            summary: ''
+          }
+        },
+        {
+          id: 'TRL-202',
+          studentName: 'Maya Lin',
+          initials: 'ML',
+          age: 12,
+          grade: 'Grade 7',
+          parentName: 'David Lin',
+          parentPhone: '+62 811-2233-445',
+          consultant: 'Central Manager (Budi)',
+          program: 'Web Coder',
+          trackLabel: 'Web Dev Intro',
+          date: '2026-11-28',
+          time: '14:00 WIB',
+          room: 'Lab A',
+          background: 'No prior coding experience',
+          notes: 'Wants to build personal portfolio website',
+          status: 'Completed',
+          feedback: {
+            engagement: 5,
+            aptitude: 'Very High',
+            recommendation: 'Enroll in Web Coder Level 1 · Follow-up due with parent',
+            summary: 'Completed HTML/CSS mini card with high score and strong curiosity.'
+          }
+        },
+        {
+          id: 'TRL-203',
+          studentName: 'Ethan Ray',
+          initials: 'ER',
+          age: 8,
+          grade: 'Grade 3',
+          parentName: 'Diana Ray',
+          parentPhone: '+62 813-7766-554',
+          consultant: 'Central Manager (Alexandra)',
+          program: 'App Creator',
+          trackLabel: 'App Starter Studio',
+          date: '2026-11-25',
+          time: '16:00 WIB',
+          room: 'Room 102',
+          background: 'Plays tablet games daily',
+          notes: 'First time building an interactive app',
+          status: 'Enrolled',
+          feedback: {
+            engagement: 4,
+            aptitude: 'Good',
+            recommendation: 'Enrolled in App Creator Level 1 (24-Session Intensive Pack)',
+            summary: 'Enthusiastic during block-to-UI transition; parent enrolled same day.'
+          }
+        }
+      ],
+      programs: [
+        {
+          name: 'Robotics',
+          emoji: '🤖',
+          badgeBg: 'bg-teal-50 text-kode-teal',
+          summary: 'Hardware programming, sensor integration, mechatronics, and smart bot assembly for kids.',
+          roadmapsCount: 3,
+          levels: [
+            {
+              id: 'LVL-R1',
+              code: 'Level 1 · Foundations',
+              title: 'Circuits, Motors & Basic Motion',
+              ageRange: '8 – 11 yrs',
+              sessions: 12,
+              project: 'Line-Following Mini Rover',
+              modules: [
+                { name: 'Module 1: Intro to Robotics & Safety', topics: 'Components, battery safety, controller ports', done: true },
+                { name: 'Module 2: Ultrasonic & Line Sensors', topics: 'Distance reading, threshold tuning, obstacle logic', done: true },
+                { name: 'Module 3: Capstone Rover Assembly', topics: 'Chassis wiring, speed calibration, demo day', done: false }
+              ]
+            },
+            {
+              id: 'LVL-R2',
+              code: 'Level 2 · Intermediate',
+              title: 'Sensors, Servos & Logic Flows',
+              ageRange: '10 – 13 yrs',
+              sessions: 12,
+              project: 'Smart Gate & Servo Arm',
+              modules: [
+                { name: 'Module 4: Servo Angles & PWM', topics: 'Smooth motion curves, limit protection', done: true },
+                { name: 'Module 5: Conditional Decision Trees', topics: 'Multi-sensor triggers, state loops', done: false }
+              ]
+            },
+            {
+              id: 'LVL-R3',
+              code: 'Level 3 · Advanced',
+              title: 'Autonomous Systems & Telemetry',
+              ageRange: '12 – 15 yrs',
+              sessions: 12,
+              project: 'Autonomous Maze Solver',
+              modules: [
+                { name: 'Module 6: PID & Sensor Fusion', topics: 'Drift reduction, wall-follow algorithms', done: false }
+              ]
+            }
+          ]
+        },
+        {
+          name: 'Web Coder',
+          emoji: '🌐',
+          badgeBg: 'bg-cyan-50 text-cyan-800',
+          summary: 'Modern web development covering HTML, CSS, JavaScript, through interactive web apps.',
+          roadmapsCount: 3,
+          levels: [
+            {
+              id: 'LVL-W1',
+              code: 'Level 1 · Web Foundations',
+              title: 'Semantic HTML5 & Modern CSS3',
+              ageRange: '10 – 13 yrs',
+              sessions: 12,
+              project: 'Interactive Hobby & Profile Site',
+              modules: [
+                { name: 'Module 1: Document Structure & Tags', topics: 'Headings, lists, links, images, forms', done: true },
+                { name: 'Module 2: Flexbox & Responsive Grid', topics: 'Mobile-first layouts, spacing, typography', done: true }
+              ]
+            },
+            {
+              id: 'LVL-W2',
+              code: 'Level 2 · Interactive JS',
+              title: 'DOM Manipulation & Client State',
+              ageRange: '11 – 14 yrs',
+              sessions: 12,
+              project: 'Interactive Task & Credit Dashboard',
+              modules: [
+                { name: 'Module 3: Events & Arrays', topics: 'Click handlers, array map/filter, local storage', done: true },
+                { name: 'Module 4: Interactive DOM & State', topics: 'Dynamic rendering, validation, UI feedback', done: false }
+              ]
+            },
+            {
+              id: 'LVL-W3',
+              code: 'Level 3 · Web Apps',
+              title: 'APIs, Components & Deployment',
+              ageRange: '13 – 16 yrs',
+              sessions: 12,
+              project: 'Live Weather & Study Hub',
+              modules: [
+                { name: 'Module 5: JSON & Fetch APIs', topics: 'Async requests, loading & error states', done: false }
+              ]
+            }
+          ]
+        },
+        {
+          name: 'App Creator',
+          emoji: '📱',
+          badgeBg: 'bg-emerald-50 text-emerald-800',
+          summary: 'UI/UX design and smart mobile app creation workflows for young creators.',
+          roadmapsCount: 3,
+          levels: [
+            {
+              id: 'LVL-A1',
+              code: 'Level 1 · App UI Basics',
+              title: 'Screens, Buttons & Navigation',
+              ageRange: '8 – 11 yrs',
+              sessions: 12,
+              project: 'Soundboard & Flashcard App',
+              modules: [
+                { name: 'Module 1: Designing Friendly Screens', topics: 'Color contrast, tap targets, layout flow', done: true }
+              ]
+            },
+            {
+              id: 'LVL-A2',
+              code: 'Level 2 · Mobile Flows',
+              title: 'Multi-Screen Apps & Data',
+              ageRange: '10 – 14 yrs',
+              sessions: 12,
+              project: 'Pocket Habit & Study Planner App',
+              modules: [
+                { name: 'Module 2: Navigation & State', topics: 'Screen transitions, saved lists, reminders', done: false }
+              ]
+            },
+            {
+              id: 'LVL-A3',
+              code: 'Level 3 · Product Polish',
+              title: 'Usability Testing & Pitching',
+              ageRange: '12 – 15 yrs',
+              sessions: 12,
+              project: 'Demo-Ready Student Utility App',
+              modules: [
+                { name: 'Module 3: Peer Testing & Iteration', topics: 'User feedback loops, bug triage', done: false }
+              ]
+            }
+          ]
+        },
+        {
+          name: 'Python',
+          emoji: '🐍',
+          badgeBg: 'bg-amber-50 text-amber-800',
+          summary: 'Structured programming for logic, data handling, automation, and applied AI.',
+          roadmapsCount: 3,
+          levels: [
+            {
+              id: 'LVL-P1',
+              code: 'Level 1 · Core Syntax',
+              title: 'Variables, Conditions & Loops',
+              ageRange: '10 – 13 yrs',
+              sessions: 12,
+              project: 'Number Quest & Text Adventure',
+              modules: [
+                { name: 'Module 1: Inputs, Types & Branching', topics: 'if/elif/else, operators, clean naming', done: true }
+              ]
+            },
+            {
+              id: 'LVL-P2',
+              code: 'Level 2 · Data & Functions',
+              title: 'Lists, Dictionaries & Modular Code',
+              ageRange: '11 – 14 yrs',
+              sessions: 12,
+              project: 'CLI Quiz & High-Score Manager',
+              modules: [
+                { name: 'Module 2: Collections & Functions', topics: 'Reusable functions, dicts, error handling', done: false }
+              ]
+            },
+            {
+              id: 'LVL-P3',
+              code: 'Level 3 · Data & AI Intro',
+              title: 'Datasets, Charts & Pattern Models',
+              ageRange: '12 – 16 yrs',
+              sessions: 12,
+              project: 'Study Recommendation Classifier',
+              modules: [
+                { name: 'Module 3: Working with Tabular Data', topics: 'Filtering records, evaluating accuracy', done: false }
+              ]
+            }
+          ]
+        }
+      ],
+      payoutHistory: [
+        { period: 'October 2026', base: 7000000, teachingBonus: 1750000, trialBonus: 750000, total: 9500000, status: 'Paid', date: '25 Oct 2026' },
+        { period: 'September 2026', base: 7000000, teachingBonus: 1600000, trialBonus: 500000, total: 9100000, status: 'Paid', date: '25 Sep 2026' },
+        { period: 'August 2026', base: 7000000, teachingBonus: 1500000, trialBonus: 750000, total: 9250000, status: 'Paid', date: '25 Aug 2026' }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          teacher: { ...structuredClone(DEFAULT_STATE.teacher), ...(parsed.teacher || {}) },
+          replacementForm: { ...structuredClone(DEFAULT_STATE.replacementForm), ...(parsed.replacementForm || {}) },
+          toast: null,
+          mobileMenuOpen: false,
+          notificationsOpen: false
+        };
+      } catch (err) {
+        console.error('Failed to load state:', err);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+    let toastTimer = null;
+
+    function saveState() {
+      try {
+        const toSave = { ...state, toast: null, mobileMenuOpen: false, notificationsOpen: false };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+      } catch (err) {
+        console.error('Failed to save state:', err);
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      state.toast = { message, type };
+      render();
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        state.toast = null;
+        render();
+      }, 3400);
+    }
+
+    function formatIDR(num) {
+      const n = Number(num || 0);
+      return 'Rp ' + n.toLocaleString('id-ID');
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function t(en, id) {
+      return state.locale === 'id' ? id : en;
+    }
+
+    // =========================================================================
+    // MUTATION & ACTION HANDLERS
+    // =========================================================================
+    function setNav(nav) {
+      state.activeNav = nav;
+      state.mobileMenuOpen = false;
+      state.notificationsOpen = false;
+      saveState();
+      render();
+    }
+
+    function selectSession(sessionId, tab = null) {
+      state.selectedSessionId = sessionId;
+      if (tab) state.sessionDetailTab = tab;
+      saveState();
+      render();
+    }
+
+    function setAttendance(sessionId, studentId, status) {
+      const session = state.sessions.find(s => s.id === sessionId);
+      if (!session) return;
+      const student = session.students.find(st => st.id === studentId);
+      if (!student) return;
+      student.attendance = status;
+      saveState();
+      render();
+    }
+
+    function markAllPresent(sessionId) {
+      const session = state.sessions.find(s => s.id === sessionId);
+      if (!session) return;
+      session.students.forEach(st => {
+        if (st.attendance !== 'Excused') st.attendance = 'Present';
+      });
+      saveState();
+      render();
+      showToast(t('All eligible students marked Present.', 'Semua siswa yang memenuhi syarat ditandai Hadir.'));
+    }
+
+    function submitAttendance(sessionId, simulateOffline = false) {
+      const session = state.sessions.find(s => s.id === sessionId);
+      if (!session) return;
+
+      const wasAlreadySubmitted = session.attendanceSubmitted;
+      session.attendanceSubmitted = true;
+      if (session.status === 'In Progress' || session.status === 'Scheduled') {
+        session.status = 'Completed';
+      }
+
+      // Deduct 1 credit once per newly submitted session for Present / Late students (BR-CR-02)
+      if (!wasAlreadySubmitted) {
+        session.students.forEach(st => {
+          if ((st.attendance === 'Present' || st.attendance === 'Late') && st.credits > 0) {
+            st.credits = Math.max(0, st.credits - 1);
+            st.status = st.credits <= 1 ? 'Low Credit' : (st.credits <= 2 ? 'Renewal Due' : 'Active');
+          }
+        });
+      }
+
+      if (simulateOffline) {
+        state.teacher.offlineQueueCount += 1;
+        state.teacher.lastSyncedAt = 'Queued offline';
+        saveState();
+        render();
+        showToast(t('Attendance saved offline & queued for sync.', 'Absensi disimpan offline & antre sinkronisasi.'), 'info');
+        return;
+      }
+
+      state.teacher.lastSyncedAt = 'Synced just now';
+      saveState();
+      render();
+      showToast(t('Attendance submitted & credits updated.', 'Absensi dikirim & kredit diperbarui.'));
+    }
+
+    function syncOfflineQueue() {
+      if (state.teacher.offlineQueueCount === 0) return;
+      const count = state.teacher.offlineQueueCount;
+      state.teacher.offlineQueueCount = 0;
+      state.teacher.lastSyncedAt = 'Synced just now';
+      saveState();
+      render();
+      showToast(t(`Synced ${count} queued classroom record(s).`, `${count} data kelas dalam antrean berhasil disinkronkan.`));
+    }
+
+    function saveSessionNotesAndReport(sessionId, submitForApproval = false) {
+      const notesEl = document.getElementById('sessionNotesInput');
+      const session = state.sessions.find(s => s.id === sessionId);
+      if (!session) return;
+      if (notesEl) {
+        session.sessionNotes = notesEl.value.trim();
+      }
+      session.students.forEach(st => {
+        const remarkEl = document.getElementById('remark-' + st.id);
+        if (remarkEl) st.note = remarkEl.value.trim();
+      });
+      session.reportStatus = submitForApproval ? 'Submitted for CM Review' : 'Draft Saved';
+      saveState();
+      render();
+      showToast(
+        submitForApproval
+          ? t('Progress report submitted to Central Manager for review.', 'Laporan progres dikirim ke Central Manager untuk ditinjau.')
+          : t('Session notes & student remarks saved.', 'Catatan sesi & evaluasi siswa disimpan.')
+      );
+    }
+
+    function saveTrialFeedback(trialId, markCompleted = true) {
+      const trial = state.trials.find(tr => tr.id === trialId);
+      if (!trial) return;
+      const ratingEl = document.getElementById('trialEngagementInput');
+      const aptitudeEl = document.getElementById('trialAptitudeInput');
+      const recEl = document.getElementById('trialRecommendationInput');
+      const sumEl = document.getElementById('trialSummaryInput');
+
+      if (ratingEl) trial.feedback.engagement = Number(ratingEl.value) || 5;
+      if (aptitudeEl) trial.feedback.aptitude = aptitudeEl.value;
+      if (recEl) trial.feedback.recommendation = recEl.value.trim();
+      if (sumEl) trial.feedback.summary = sumEl.value.trim();
+      if (markCompleted && trial.status === 'Scheduled') {
+        trial.status = 'Completed';
+      }
+
+      saveState();
+      render();
+      showToast(t(`Trial feedback saved for ${trial.studentName}.`, `Umpan balik trial untuk ${trial.studentName} tersimpan.`));
+    }
+
+    function openReplacementModal(defaultSessionId = null) {
+      const target = defaultSessionId || state.selectedSessionId || 'SES-104';
+      state.replacementForm.sessionId = target;
+      state.replacementModalOpen = true;
+      render();
+    }
+
+    function submitReplacementRequest(e) {
+      e.preventDefault();
+      const session = state.sessions.find(s => s.id === state.replacementForm.sessionId);
+      if (session) {
+        session.status = 'Replacement Pending';
+      }
+      state.replacementModalOpen = false;
+      state.notifications.unshift({
+        id: 'N-' + Date.now(),
+        title: `Replacement requested: ${session ? session.title : 'Session'}`,
+        desc: `${state.replacementForm.preferredSlot} · ${state.replacementForm.reason}`,
+        time: 'Just now',
+        unread: true,
+        tag: 'Replacement'
+      });
+      saveState();
+      render();
+      showToast(t('Replacement request sent to Setiabudi CM.', 'Permintaan pengganti dikirim ke CM Setiabudi.'));
+    }
+
+    function markAllNotificationsRead() {
+      state.notifications.forEach(n => { n.unread = false; });
+      saveState();
+      render();
+    }
+
+    // =========================================================================
+    // SHARED UI COMPONENTS (MATCHING KODEECOON CMS DESIGN SYSTEM)
+    // =========================================================================
+    function renderSidebar() {
+      const navItems = [
+        { id: 'today', label: t('Today & Roster', 'Hari Ini & Kelas'), icon: '☀️', badge: state.sessions.filter(s => !s.attendanceSubmitted).length },
+        { id: 'schedule', label: t('My Schedule', 'Jadwal Saya'), icon: '📅' },
+        { id: 'trials', label: t('Trial Classes', 'Kelas Trial'), icon: '🎯', badge: state.trials.filter(tr => tr.status === 'Scheduled').length },
+        { id: 'curriculum', label: t('Curriculum', 'Kurikulum'), icon: '📖' },
+        { id: 'performance', label: t('My Performance', 'Performa Saya'), icon: '📈' },
+        { id: 'earnings', label: t('My Earnings', 'Pendapatan Saya'), icon: '💳' }
+      ];
+
+      const widthClass = state.sidebarCollapsed ? 'lg:w-20' : 'lg:w-64';
+
+      return `
+        <aside class="no-print ${widthClass} w-full lg:shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-kode-line flex flex-col justify-between transition-all duration-200 z-30">
+          <div>
+            <!-- Brand Header -->
+            <div class="h-16 px-4 flex items-center justify-between border-b border-slate-100">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-kode-teal text-white font-bold text-lg flex items-center justify-center shrink-0 shadow-sm">
+                  K
+                </div>
+                ${state.sidebarCollapsed ? '' : `
+                  <div class="truncate">
+                    <div class="font-bold text-slate-900 text-sm leading-tight">Kodecoon</div>
+                    <div class="text-[11px] text-kode-muted truncate">${t('Teacher Workspace', 'Workspace Pengajar')}</div>
+                  </div>
+                `}
+              </div>
+              <button
+                type="button"
+                onclick="state.sidebarCollapsed = !state.sidebarCollapsed; saveState(); render();"
+                title="${t('Toggle sidebar', 'Sembunyikan/tampilkan sidebar')}"
+                class="hidden lg:inline-flex w-8 h-8 rounded-lg border border-slate-200 items-center justify-center text-slate-500 hover:text-kode-teal hover:border-kode-tealBorder transition"
+              >
+                ${state.sidebarCollapsed ? '→' : '←'}
+              </button>
+              <button
+                type="button"
+                onclick="state.mobileMenuOpen = !state.mobileMenuOpen; render();"
+                class="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700"
+              >
+                <span>${state.mobileMenuOpen ? '✕' : '☰'}</span>
+                <span>${t('Menu', 'Menu')}</span>
+              </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <div class="${state.mobileMenuOpen ? 'block' : 'hidden'} lg:block p-3 space-y-1">
+              ${state.sidebarCollapsed ? '' : `
+                <div class="px-3 py-1.5 text-[11px] font-bold tracking-wider uppercase text-slate-400">
+                  ${t('Instructor Hub', 'Menu Pengajar')}
+                </div>
+              `}
+              ${navItems.map(item => {
+                const active = state.activeNav === item.id;
+                return `
+                  <button
+                    type="button"
+                    onclick="setNav('${item.id}')"
+                    class="w-full flex items-center ${state.sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3.5'} py-2.5 rounded-xl text-sm font-semibold transition ${
+                      active
+                        ? 'bg-kode-tealSoft text-kode-teal'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    }"
+                  >
+                    <span class="flex items-center gap-3 min-w-0">
+                      <span class="text-base shrink-0">${item.icon}</span>
+                      ${state.sidebarCollapsed ? '' : `<span class="truncate">${item.label}</span>`}
+                    </span>
+                    ${!state.sidebarCollapsed && item.badge ? `
+                      <span class="ml-2 px-2 py-0.5 text-[11px] font-bold rounded-full ${
+                        active ? 'bg-kode-teal text-white' : 'bg-amber-100 text-amber-800'
+                      }">${item.badge}</span>
+                    ` : ''}
+                  </button>
+                `;
+              }).join('')}
+
+              <!-- Quick Action Card in Sidebar -->
+              ${state.sidebarCollapsed ? '' : `
+                <div class="mt-4 mx-1 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <div class="flex items-center justify-between text-xs font-bold text-slate-800 mb-1">
+                    <span>${t('Need Class Cover?', 'Butuh Pengganti?')}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-kode-tealSoft text-kode-teal text-[10px]">${state.teacher.branchCode}</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 leading-relaxed mb-2.5">
+                    ${t('Request a substitute coach or reschedule an upcoming session.', 'Ajukan guru pengganti atau atur ulang jadwal sesi.')}
+                  </p>
+                  <button
+                    type="button"
+                    onclick="openReplacementModal()"
+                    class="w-full py-2 px-3 rounded-xl bg-white border border-slate-200 hover:border-kode-teal text-xs font-bold text-kode-teal transition shadow-2xs"
+                  >
+                    + ${t('Request Replacement', 'Ajukan Pengganti')}
+                  </button>
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- Footer Teacher Card -->
+          <div class="${state.mobileMenuOpen ? 'block' : 'hidden'} lg:block p-3 border-t border-slate-100">
+            <div class="flex items-center ${state.sidebarCollapsed ? 'justify-center' : 'gap-3'} p-2 rounded-xl bg-slate-50/80">
+              <div class="w-9 h-9 rounded-full bg-kode-teal text-white text-xs font-bold flex items-center justify-center shrink-0">
+                ${escapeHTML(state.teacher.initials)}
+              </div>
+              ${state.sidebarCollapsed ? '' : `
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold text-slate-900 truncate">${escapeHTML(state.teacher.name)}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${escapeHTML(state.teacher.role)}</div>
+                </div>
+              `}
+            </div>
+          </div>
+        </aside>
+      `;
+    }
+
+    function renderTopBar(breadcrumbTitle, pageTitle) {
+      const unreadCount = state.notifications.filter(n => n.unread).length;
+
+      return `
+        <header class="no-print sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-kode-line px-4 sm:px-7 py-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-medium text-slate-400">
+                Teacher Workspace / <span class="text-slate-600">${escapeHTML(breadcrumbTitle)}</span>
+              </div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mt-0.5">
+                ${escapeHTML(pageTitle)}
+              </h1>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-2.5">
+              <!-- Locale Switcher (EN / ID) -->
+              <button
+                type="button"
+                onclick="state.locale = state.locale === 'en' ? 'id' : 'en'; saveState(); render();"
+                class="px-3 py-2 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 transition"
+                title="${t('Switch language', 'Ganti bahasa')}"
+              >
+                ${state.locale === 'en' ? '🌐 EN' : '🌐 ID'}
+              </button>
+
+              <!-- Active Branch Chip -->
+              <div class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs">
+                <span class="w-2 h-2 rounded-full bg-kode-tealMid"></span>
+                <span>${escapeHTML(state.teacher.branchName)}</span>
+              </div>
+
+              <!-- Notification Bell -->
+              <div class="relative">
+                <button
+                  type="button"
+                  onclick="state.notificationsOpen = !state.notificationsOpen; render();"
+                  class="relative w-9 h-9 rounded-full bg-white hover:bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 transition"
+                  aria-label="Notifications"
+                >
+                  <span>🔔</span>
+                  ${unreadCount > 0 ? `<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>` : ''}
+                </button>
+
+                ${state.notificationsOpen ? `
+                  <div class="fixed inset-0 z-30" onclick="state.notificationsOpen = false; render();"></div>
+                  <div class="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-xl z-40 overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between">
+                      <span class="text-xs font-bold text-slate-800">${t('Notifications', 'Notifikasi')} (${unreadCount} ${t('unread', 'belum dibaca')})</span>
+                      <button type="button" onclick="markAllNotificationsRead()" class="text-[11px] font-bold text-kode-teal hover:underline">
+                        ${t('Mark all read', 'Tandai dibaca')}
+                      </button>
+                    </div>
+                    <div class="max-h-80 overflow-y-auto divide-y divide-slate-100 custom-scroll">
+                      ${state.notifications.map(n => `
+                        <div class="p-3.5 ${n.unread ? 'bg-kode-tealSoft/35' : 'bg-white'} hover:bg-slate-50 transition">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-900">${escapeHTML(n.title)}</span>
+                            <span class="text-[10px] font-semibold text-slate-400 shrink-0">${escapeHTML(n.time)}</span>
+                          </div>
+                          <p class="text-xs text-slate-600 mt-1">${escapeHTML(n.desc)}</p>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- User Profile Pill -->
+              <div class="inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full bg-white border border-slate-200 shadow-2xs">
+                <div class="w-7 h-7 rounded-full bg-kode-teal text-white text-xs font-bold flex items-center justify-center">
+                  ${escapeHTML(state.teacher.initials)}
+                </div>
+                <span class="hidden sm:inline text-xs font-bold text-slate-800">${escapeHTML(state.teacher.name)}</span>
+              </div>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    function statusBadge(status) {
+      const map = {
+        'Completed': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Enrolled': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Paid': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Approved': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Active': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Present': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'In Progress': 'bg-teal-50 text-teal-800 border-teal-200',
+        'Scheduled': 'bg-sky-50 text-sky-700 border-sky-200',
+        'Renewal Due': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Late': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Excused': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Replacement Pending': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Low Credit': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Absent': 'bg-rose-50 text-rose-700 border-rose-200'
+      };
+      const cls = map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+      return `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cls}">
+          <span class="w-1.5 h-1.5 rounded-full bg-current opacity-80"></span>
+          ${escapeHTML(status)}
+        </span>
+      `;
+    }
+
+    function typeBadge(type) {
+      const styles = {
+        'Regular': 'bg-kode-tealSoft text-kode-teal',
+        'Advanced': 'bg-slate-900 text-white',
+        'Workshop': 'bg-amber-100 text-amber-900',
+        'Trial': 'bg-cyan-100 text-cyan-900'
+      };
+      return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${styles[type] || 'bg-slate-100 text-slate-700'}">${escapeHTML(type)}</span>`;
+    }
+
+    // =========================================================================
+    // VIEW 1: TODAY & CLASSROOM ROSTER (ATTENDANCE, NOTES, PROGRESS REPORTS)
+    // =========================================================================
+    function renderTodayView() {
+      const pendingAttendanceCount = state.sessions.filter(s => !s.attendanceSubmitted).length;
+      const totalStudentsToday = state.sessions
+        .filter(s => s.fullDate === '2026-12-02')
+        .reduce((acc, s) => acc + s.students.length, 0);
+
+      const selectedSession = state.sessions.find(s => s.id === state.selectedSessionId) || state.sessions[0];
+      const presentCount = selectedSession.students.filter(st => st.attendance === 'Present').length;
+
+      return `
+        ${renderTopBar('Today', t('Today & Classroom Roster', 'Jadwal Hari Ini & Absensi Kelas'))}
+
+        <div class="p-4 sm:p-7 space-y-6 max-w-[1440px]">
+          <!-- Hero Greeting Banner (Matches Screenshot Style) -->
+          <section class="hero-teal-gradient rounded-3xl p-6 sm:p-7 text-white shadow-card relative overflow-hidden">
+            <div class="text-[11px] font-bold tracking-[0.14em] uppercase text-teal-200/90">
+              WEDNESDAY, 2 DECEMBER 2026 · WIB
+            </div>
+            <div class="mt-2 flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-2">
+                  <span>${t('Good morning', 'Selamat pagi')}, ${escapeHTML(state.teacher.name)}</span>
+                  <span>✨</span>
+                </h2>
+                <p class="text-sm text-teal-100/90 mt-1.5 max-w-2xl">
+                  ${t(
+                    'Here is your teaching schedule, student roster, attendance tracker, and session feedback for Setiabudi Branch.',
+                    'Berikut jadwal mengajar, daftar siswa, absensi kelas, dan catatan sesi Anda di Cabang Setiabudi.'
+                  )}
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                ${state.teacher.offlineQueueCount > 0 ? `
+                  <button
+                    type="button"
+                    onclick="syncOfflineQueue()"
+                    class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition shadow-sm"
+                  >
+                    ↻ ${t('Sync Offline Queue', 'Sinkronkan Antrean')} (${state.teacher.offlineQueueCount})
+                  </button>
+                ` : ''}
+                <button
+                  type="button"
+                  onclick="openReplacementModal('${selectedSession.id}')"
+                  class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-xs border border-white/25 text-white text-xs font-bold transition"
+                >
+                  + ${t('Request Replacement', 'Ajukan Pengganti')}
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs text-teal-100/85">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
+                <span>${escapeHTML(state.teacher.fullBranch)} · ${t('Offline-ready classroom mode active', 'Mode kelas siap offline aktif')}</span>
+              </div>
+              <div>${t('Status', 'Status')}: ${escapeHTML(state.teacher.lastSyncedAt)}</div>
+            </div>
+          </section>
+
+          <!-- 4 Top KPI Summary Cards -->
+          <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-kode-line shadow-card">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+                <span>${t("Today's Sessions", 'Sesi Hari Ini')}</span>
+                <span class="w-8 h-8 rounded-lg bg-kode-tealSoft text-kode-teal flex items-center justify-center">📅</span>
+              </div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-3">${state.sessions.filter(s => s.fullDate === '2026-12-02').length}</div>
+              <div class="mt-2 text-xs font-semibold text-kode-teal">
+                ↗ ${totalStudentsToday} ${t('students scheduled today', 'siswa terjadwal hari ini')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-kode-line shadow-card">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+                <span>${t('Attendance Pending', 'Absensi Tertunda')}</span>
+                <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">✓</span>
+              </div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-3">${pendingAttendanceCount}</div>
+              <div class="mt-2 text-xs font-semibold ${pendingAttendanceCount > 0 ? 'text-amber-700' : 'text-emerald-700'}">
+                ${pendingAttendanceCount > 0 ? t('Submit before class wrap-up', 'Kirim sebelum kelas selesai') : t('All sessions submitted', 'Semua sesi terkirim')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-kode-line shadow-card">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+                <span>${t('Teaching Hours (MTD)', 'Jam Mengajar (Bulan Ini)')}</span>
+                <span class="w-8 h-8 rounded-lg bg-kode-tealSoft text-kode-teal flex items-center justify-center">⏱</span>
+              </div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-3">${state.teacher.teachingHoursCompleted}<span class="text-base font-bold text-slate-400">/${state.teacher.teachingHoursTarget}h</span></div>
+              <div class="mt-2 text-xs font-semibold text-emerald-700">
+                ↗ 100% ${t('target completed', 'target tercapai')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-kode-line shadow-card">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+                <span>${t('Trial Conversion', 'Konversi Trial')}</span>
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">🎯</span>
+              </div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-3">${escapeHTML(state.teacher.trialConversionRate)}</div>
+              <div class="mt-2 text-xs font-semibold text-emerald-700">
+                ★ ${escapeHTML(state.teacher.badge)}
+              </div>
+            </div>
+          </section>
+
+          <!-- Main Split: Assigned Sessions List (Left) + Active Classroom Roster & Notes (Right) -->
+          <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <!-- Left Column: Sessions Queue -->
+            <div class="xl:col-span-4 bg-white rounded-2xl border border-kode-line shadow-card p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">${t('Assigned Sessions', 'Daftar Sesi Mengajar')}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">${t('Select a session to take attendance or write notes', 'Pilih sesi untuk absensi atau catatan')}</p>
+                </div>
+                <button type="button" onclick="setNav('schedule')" class="text-xs font-bold text-kode-teal hover:underline">
+                  ${t('Full Calendar →', 'Kalender →')}
+                </button>
+              </div>
+
+              <div class="space-y-3">
+                ${state.sessions.map(ses => {
+                  const isSelected = ses.id === selectedSession.id;
+                  return `
+                    <button
+                      type="button"
+                      onclick="selectSession('${ses.id}')"
+                      class="w-full text-left p-4 rounded-2xl border transition ${
+                        isSelected
+                          ? 'bg-kode-tealSoft/45 border-kode-teal ring-1 ring-kode-teal/30'
+                          : 'bg-white border-slate-200/90 hover:border-kode-tealBorder hover:bg-slate-50/60'
+                      }"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-kode-teal">${escapeHTML(ses.dayLabel)} ${escapeHTML(ses.dateNum)} · ${escapeHTML(ses.timeSlot)}</span>
+                        ${typeBadge(ses.type)}
+                      </div>
+                      <div class="font-bold text-slate-900 text-sm mt-1.5">${escapeHTML(ses.title)}</div>
+                      <div class="text-xs text-slate-500 mt-0.5">${escapeHTML(ses.room)} · ${escapeHTML(ses.program)} · ${ses.students.length} ${t('students', 'siswa')}</div>
+                      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                        ${statusBadge(ses.status)}
+                        <span class="text-[11px] font-semibold ${ses.attendanceSubmitted ? 'text-emerald-700' : 'text-amber-700'}">
+                          ${ses.attendanceSubmitted ? '✓ ' + t('Attendance Done', 'Absensi Selesai') : '• ' + t('Needs Attendance', 'Perlu Absensi')}
+                        </span>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Right Column: Active Session Detail, Roster & Feedback -->
+            <div class="xl:col-span-8 bg-white rounded-2xl border border-kode-line shadow-card p-5 sm:p-6 space-y-5">
+              <!-- Session Header -->
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">${escapeHTML(selectedSession.code)}</span>
+                    ${typeBadge(selectedSession.type)}
+                    ${statusBadge(selectedSession.status)}
+                  </div>
+                  <h3 class="text-xl font-extrabold text-slate-900 mt-2">${escapeHTML(selectedSession.title)}</h3>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                    ${escapeHTML(selectedSession.level)} · <span class="font-semibold text-slate-700">${escapeHTML(selectedSession.room)}</span> · ${escapeHTML(selectedSession.timeSlot)} ${escapeHTML(selectedSession.timezone)}
+                  </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  ${state.sessionDetailTab === 'attendance' ? `
+                    <button
+                      type="button"
+                      onclick="markAllPresent('${selectedSession.id}')"
+                      class="px-3.5 py-2 rounded-xl border border-slate-200 hover:border-kode-teal text-xs font-bold text-slate-700 hover:text-kode-teal transition"
+                    >
+                      ✓ ${t('Mark All Present', 'Semua Hadir')}
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              <!-- Lesson Plan & Materials Strip -->
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <div class="font-bold uppercase tracking-wider text-[10px] text-slate-400">${t('Module & Topic', 'Modul & Topik')}</div>
+                  <div class="font-bold text-slate-800 mt-1">${escapeHTML(selectedSession.module)}</div>
+                  <div class="text-slate-600 mt-0.5">${escapeHTML(selectedSession.topic)}</div>
+                </div>
+                <div>
+                  <div class="font-bold uppercase tracking-wider text-[10px] text-slate-400">${t('Target Project Output', 'Target Proyek Siswa')}</div>
+                  <div class="font-bold text-kode-teal mt-1">${escapeHTML(selectedSession.projectOutput)}</div>
+                </div>
+                <div>
+                  <div class="font-bold uppercase tracking-wider text-[10px] text-slate-400">${t('Materials Checklist', 'Perlengkapan Kelas')}</div>
+                  <div class="flex flex-wrap gap-1.5 mt-1">
+                    ${selectedSession.materials.map(m => `
+                      <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-medium">${escapeHTML(m)}</span>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sub-Tabs: Attendance Roster | Session Notes & Progress Report -->
+              <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+                <button
+                  type="button"
+                  onclick="state.sessionDetailTab = 'attendance'; render();"
+                  class="px-4 py-2 rounded-full text-xs font-bold transition ${
+                    state.sessionDetailTab === 'attendance'
+                      ? 'bg-kode-teal text-white shadow-2xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                  }"
+                >
+                  ${t('Student Roster & Attendance', 'Daftar Siswa & Absensi')} (${selectedSession.students.length})
+                </button>
+                <button
+                  type="button"
+                  onclick="state.sessionDetailTab = 'notes'; render();"
+                  class="px-4 py-2 rounded-full text-xs font-bold transition ${
+                    state.sessionDetailTab === 'notes'
+                      ? 'bg-kode-teal text-white shadow-2xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                  }"
+                >
+                  ${t('Session Notes & Progress Report', 'Catatan Sesi & Laporan Progres')}
+                </button>
+              </div>
+
+              ${state.sessionDetailTab === 'attendance' ? `
+                <!-- Student Attendance Cards / Table -->
+                <div class="space-y-3">
+                  ${selectedSession.students.map(st => {
+                    const lowCredit = st.credits <= 2;
+                    return `
+                      <div class="p-4 rounded-2xl border border-slate-200/90 hover:border-slate-300 transition flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="flex items-start gap-3.5 min-w-0">
+                          <div class="w-10 h-10 rounded-full bg-kode-tealSoft text-kode-teal font-extrabold text-xs flex items-center justify-center shrink-0">
+                            ${escapeHTML(st.name.split(' ').map(p => p[0]).slice(0, 2).join(''))}
+                          </div>
+                          <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span class="font-bold text-sm text-slate-900">${escapeHTML(st.name)}</span>
+                              <span class="text-xs text-slate-400">${escapeHTML(st.code)} · ${st.age} ${t('yrs', 'thn')}</span>
+                              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                                lowCredit ? 'bg-rose-50 text-rose-700' : 'bg-kode-tealSoft text-kode-teal'
+                              }">
+                                ⚡ ${st.credits}/${st.totalCredits} ${t('credits', 'kredit')}
+                              </span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">
+                              ${t('Allergy / Note', 'Alergi / Catatan')}: <span class="font-semibold text-slate-700">${escapeHTML(st.allergy)}</span> · ${escapeHTML(st.note)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <!-- One-Tap Attendance Buttons -->
+                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                          ${['Present', 'Late', 'Excused', 'Absent'].map(opt => {
+                            const active = st.attendance === opt;
+                            const labelMap = {
+                              'Present': t('Present', 'Hadir'),
+                              'Late': t('Late', 'Terlambat'),
+                              'Excused': t('Excused', 'Izin'),
+                              'Absent': t('Absent', 'Alfa')
+                            };
+                            return `
+                              <button
+                                type="button"
+                                onclick="setAttendance('${selectedSession.id}', '${st.id}', '${opt}')"
+                                class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                                  active
+                                    ? 'bg-kode-teal text-white border-kode-teal shadow-2xs'
+                                    : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                                }"
+                              >
+                                ${labelMap[opt]}
+                              </button>
+                            `;
+                          }).join('')}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <!-- Submit Attendance Bar -->
+                <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="text-xs text-slate-500">
+                    <span class="font-bold text-slate-800">${presentCount} / ${selectedSession.students.length}</span> ${t('present', 'hadir')} ·
+                    ${t('Submitting deducts 1 credit per attended student.', 'Mengirim akan mengurangi 1 kredit per siswa hadir.')}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onclick="submitAttendance('${selectedSession.id}', true)"
+                      class="px-4 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 text-xs font-bold text-slate-700 transition"
+                    >
+                      ${t('Save Offline', 'Simpan Offline')}
+                    </button>
+                    <button
+                      type="button"
+                      onclick="submitAttendance('${selectedSession.id}', false)"
+                      class="px-5 py-2.5 rounded-xl bg-kode-teal hover:bg-kode-tealMid text-white text-xs font-bold transition shadow-sm"
+                    >
+                      ${selectedSession.attendanceSubmitted ? t('Update Attendance', 'Perbarui Absensi') : t('Submit Attendance', 'Kirim Absensi')}
+                    </button>
+                  </div>
+                </div>
+              ` : `
+                <!-- Session Notes & Progress Report Form -->
+                <div class="space-y-4">
+                  <div>
+                    <label for="sessionNotesInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+                      ${t('Session Summary & Classroom Notes', 'Ringkasan Sesi & Catatan Kelas')}
+                    </label>
+                    <textarea
+                      id="sessionNotesInput"
+                      rows="3"
+                      class="w-full rounded-xl border border-slate-200 focus:border-kode-teal focus:ring-2 focus:ring-kode-teal/15 p-3 text-sm text-slate-800 outline-none"
+                    >${escapeHTML(selectedSession.sessionNotes)}</textarea>
+                  </div>
+
+                  <div class="space-y-2.5">
+                    <div class="text-xs font-bold text-slate-700">${t('Per-Student Progress Remarks (For CM Review & Parent App)', 'Catatan Progres per Siswa (Untuk Review CM & Aplikasi Orang Tua)')}</div>
+                    ${selectedSession.students.map(st => `
+                      <div class="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80">
+                        <div class="flex items-center justify-between text-xs font-bold text-slate-800 mb-1.5">
+                          <span>${escapeHTML(st.name)} <span class="text-slate-400 font-medium">(${escapeHTML(st.code)})</span></span>
+                          <span class="text-kode-teal">${escapeHTML(selectedSession.projectOutput)}</span>
+                        </div>
+                        <input
+                          id="remark-${st.id}"
+                          type="text"
+                          value="${escapeHTML(st.note)}"
+                          class="w-full rounded-lg bg-white border border-slate-200 focus:border-kode-teal px-3 py-2 text-xs text-slate-700 outline-none"
+                        />
+                      </div>
+                    `).join('')}
+                  </div>
+
+                  <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <span class="text-xs text-slate-500">
+                      ${t('Report status', 'Status laporan')}: <strong class="text-slate-800">${escapeHTML(selectedSession.reportStatus)}</strong>
+                    </span>
+                    <div class="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onclick="saveSessionNotesAndReport('${selectedSession.id}', false)"
+                        class="px-4 py-2.5 rounded-xl border border-slate-200 hover:border-kode-teal text-xs font-bold text-slate-700 transition"
+                      >
+                        ${t('Save Draft', 'Simpan Draf')}
+                      </button>
+                      <button
+                        type="button"
+                        onclick="saveSessionNotesAndReport('${selectedSession.id}', true)"
+                        class="px-5 py-2.5 rounded-xl bg-kode-teal hover:bg-kode-tealMid text-white text-xs font-bold transition shadow-sm"
+                      >
+                        ${t('Submit for CM Approval', 'Kirim untuk Persetujuan CM')}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              `}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 2: MY SCHEDULE (WEEKLY GRID + FILTERED SESSION LIST)
+    // =========================================================================
+    function renderScheduleView() {
+      const uniqueClasses = [...new Set(state.sessions.map(s => s.title))];
+      const filteredSessions = state.sessions.filter(s => {
+        const matchClass = state.scheduleFilterClass === 'ALL' || s.title === state.scheduleFilterClass;
+        const matchType = state.scheduleTypeFilter === 'ALL' || s.type === state.scheduleTypeFilter;
+        return matchClass && matchType;
+      });
+
+      const weekDays = [
+        { code: 'MON', date: '30 Nov', matchKey: 'MON', today: false },
+        { code: 'TUE', date: '01 Dec', matchKey: 'TUE', today: false },
+        { code: 'WED', date: '02 Dec', matchKey: 'WED', today: true },
+        { code: 'THU', date: '03 Dec', matchKey: 'THU', today: false },
+        { code: 'FRI', date: '04 Dec', matchKey: 'FRI', today: false },
+        { code: 'SAT', date: '05 Dec', matchKey: 'SAT', today: false },
+        { code: 'SUN', date: '06 Dec', matchKey: 'SUN', today: false }
+      ];
+
+      const weekLabel = state.weekOffset === 0
+        ? 'Nov 30 – Dec 06, 2026'
+        : (state.weekOffset > 0 ? 'Dec 07 – Dec 13, 2026' : 'Nov 23 – Nov 29, 2026');
+
+      return `
+        ${renderTopBar('Schedule', t('My Schedule', 'Jadwal Mengajar Saya'))}
+
+        <div class="p-4 sm:p-7 space-y-5 max-w-[1440px]">
+          <!-- Header & Primary Teal CTA -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">${t('Class schedule & teaching slots', 'Jadwal kelas & slot mengajar')}</h2>
+              <p class="text-xs sm:text-sm text-slate-500">
+                ${t('View assigned sessions, trial slots, and request replacements without conflicts.', 'Lihat sesi terjadwal, kelas trial, dan ajukan pengganti tanpa bentrok.')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="openReplacementModal()"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-kode-teal hover:bg-kode-tealMid text-white text-xs font-bold transition shadow-sm shrink-0"
+            >
+              <span>+</span>
+              <span>${t('Request Replacement', 'Ajukan Pengganti')}</span>
+            </button>
+          </div>
+
+          <!-- Filter & Week Navigation Bar -->
+          <div class="bg-white rounded-2xl border border-kode-line shadow-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <select
+                onchange="state.scheduleFilterClass = this.value; render();"
+                class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 outline-none focus:border-kode-teal"
+              >
+                <option value="ALL">${t('All classes', 'Semua kelas')}</option>
+                ${uniqueClasses.map(c => `<option value="${escapeHTML(c)}" ${state.scheduleFilterClass === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
+              </select>
+
+              <select
+                onchange="state.scheduleTypeFilter = this.value; render();"
+                class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 outline-none focus:border-kode-teal"
+              >
+                <option value="ALL">${t('All session types', 'Semua tipe sesi')}</option>
+                <option value="Regular" ${state.scheduleTypeFilter === 'Regular' ? 'selected' : ''}>Regular Classes</option>
+                <option value="Advanced" ${state.scheduleTypeFilter === 'Advanced' ? 'selected' : ''}>Advanced Tracks</option>
+                <option value="Workshop" ${state.scheduleTypeFilter === 'Workshop' ? 'selected' : ''}>Special Workshops</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onclick="state.weekOffset = 0; render();"
+                class="px-3.5 py-2 rounded-xl border border-slate-200 hover:border-kode-teal text-xs font-bold text-slate-700 transition"
+              >
+                ${t('Today', 'Hari Ini')}
+              </button>
+              <div class="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden">
+                <button type="button" onclick="state.weekOffset -= 1; render();" class="px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100">‹</button>
+                <span class="px-3.5 py-2 text-xs font-bold text-slate-800">${escapeHTML(weekLabel)}</span>
+                <button type="button" onclick="state.weekOffset += 1; render();" class="px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100">›</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7-Day Weekly Strip + Side List -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <div class="xl:col-span-8 bg-white rounded-2xl border border-kode-line shadow-card p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-slate-900">${t('Weekly Overview (Mon – Sun)', 'Ringkasan Mingguan (Sen – Min)')}</h3>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-kode-tealMid"></span>Regular</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-900"></span>Advanced</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Workshop</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+                ${weekDays.map(day => {
+                  const daySessions = state.weekOffset === 0
+                    ? filteredSessions.filter(s => s.dayLabel === day.matchKey)
+                    : [];
+                  return `
+                    <div class="rounded-2xl border ${
+                      day.today
+                        ? 'border-kode-teal bg-kode-tealSoft/30'
+                        : 'border-slate-200/80 bg-slate-50/40'
+                    } p-3 min-h-[210px] flex flex-col">
+                      <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-200/60">
+                        <div>
+                          <div class="text-[10px] font-bold uppercase text-slate-400">${day.code}</div>
+                          <div class="text-xs font-extrabold text-slate-800">${day.date}</div>
+                        </div>
+                        ${day.today ? `<span class="px-1.5 py-0.5 rounded bg-kode-teal text-white text-[9px] font-extrabold uppercase">TODAY</span>` : ''}
+                      </div>
+
+                      <div class="space-y-2 flex-1">
+                        ${daySessions.length === 0 ? `
+                          <div class="h-full flex items-center justify-center text-[11px] text-slate-400 text-center py-6">
+                            ${t('No class', 'Kosong')}
+                          </div>
+                        ` : daySessions.map(ds => {
+                          const slotTone = ds.type === 'Advanced'
+                            ? 'bg-slate-900 text-white'
+                            : (ds.type === 'Workshop' ? 'bg-amber-50 border border-amber-200 text-amber-950' : 'bg-kode-tealSoft border border-kode-tealBorder text-kode-tealDark');
+                          return `
+                            <button
+                              type="button"
+                              onclick="selectSession('${ds.id}'); setNav('today');"
+                              class="w-full text-left p-2.5 rounded-xl ${slotTone} transition hover:opacity-95"
+                            >
+                              <div class="text-[10px] font-extrabold opacity-80">${escapeHTML(ds.timeSlot)}</div>
+                              <div class="text-xs font-bold mt-0.5 leading-snug">${escapeHTML(ds.title)}</div>
+                              <div class="text-[10px] opacity-75 mt-1">${escapeHTML(ds.room)}</div>
+                            </button>
+                          `;
+                        }).join('')}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Right Session Queue -->
+            <div class="xl:col-span-4 bg-white rounded-2xl border border-kode-line shadow-card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">${t('Filtered Sessions', 'Sesi Terfilter')} (${filteredSessions.length})</h3>
+              </div>
+              ${filteredSessions.map(s => `
+                <div class="p-3.5 rounded-xl border border-slate-200/80 hover:border-kode-tealBorder transition space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-kode-teal">${escapeHTML(s.fullDate)} · ${escapeHTML(s.timeSlot)}</span>
+                    ${statusBadge(s.status)}
+                  </div>
+                  <div class="font-bold text-sm text-slate-900">${escapeHTML(s.title)}</div>
+                  <div class="text-xs text-slate-500">${escapeHTML(s.room)} · ${s.students.length} ${t('students', 'siswa')}</div>
+                  <div class="pt-1 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onclick="selectSession('${s.id}', 'attendance'); setNav('today');"
+                      class="text-xs font-bold text-kode-teal hover:underline"
+                    >
+                      ${t('Open Roster →', 'Buka Absensi →')}
+                    </button>
+                    <button
+                      type="button"
+                      onclick="openReplacementModal('${s.id}')"
+                      class="text-[11px] font-semibold text-slate-500 hover:text-slate-800"
+                    >
+                      ${t('Swap / Cover', 'Ajukan Pengganti')}
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 3: TRIAL CLASS MODE & POST-TRIAL FEEDBACK
+    // =========================================================================
+    function renderTrialsView() {
+      const filteredTrials = state.trials.filter(tr =>
+        state.trialStatusFilter === 'ALL' || tr.status === state.trialStatusFilter
+      );
+      const activeTrial = state.trials.find(tr => tr.id === state.selectedTrialId) || filteredTrials[0] || state.trials[0];
+
+      return `
+        ${renderTopBar('Trial Classes', t('Trial Classes & Feedback', 'Kelas Trial & Umpan Balik'))}
+
+        <div class="p-4 sm:p-7 space-y-6 max-w-[1440px]">
+          <!-- Summary Strip (Matches Trial Classes Screenshot) -->
+          <div class="bg-white rounded-2xl border border-kode-line shadow-card p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+            <div class="flex items-center gap-3.5 pt-2 sm:pt-0">
+              <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg font-bold">🎯</div>
+              <div>
+                <div class="text-2xl font-extrabold text-slate-900">${state.trials.filter(x => x.status === 'Scheduled').length}</div>
+                <div class="text-xs font-medium text-slate-500">${t('Scheduled Trial Sessions', 'Sesi Trial Terjadwal')}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3.5 pt-3 sm:pt-0 sm:pl-6">
+              <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg font-bold">✓</div>
+              <div>
+                <div class="text-2xl font-extrabold text-slate-900">${state.trials.filter(x => x.status === 'Completed').length}</div>
+                <div class="text-xs font-medium text-slate-500">${t('Completed Trials', 'Trial Selesai')}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3.5 pt-3 sm:pt-0 sm:pl-6">
+              <div class="w-11 h-11 rounded-2xl bg-kode-tealSoft text-kode-teal flex items-center justify-center text-lg font-bold">★</div>
+              <div>
+                <div class="text-2xl font-extrabold text-slate-900">${escapeHTML(state.teacher.trialConversionRate)}</div>
+                <div class="text-xs font-medium text-slate-500">${t('Personal Trial Conversion', 'Konversi Trial Pribadi')}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="bg-white rounded-2xl border border-kode-line shadow-card p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              ${['ALL', 'Scheduled', 'Completed', 'Enrolled'].map(st => `
+                <button
+                  type="button"
+                  onclick="state.trialStatusFilter = '${st}'; render();"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                    state.trialStatusFilter === st
+                      ? 'bg-kode-teal text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                  }"
+                >
+                  ${st === 'ALL' ? t('All Trials', 'Semua Trial') : st}
+                </button>
+              `).join('')}
+            </div>
+            <span class="text-xs font-semibold text-slate-500">
+              ${t('Submitting feedback updates trial status & supports CM follow-up.', 'Mengirim umpan balik memperbarui status trial & follow-up CM.')}
+            </span>
+          </div>
+
+          <!-- Trials Table + Feedback Drawer Card -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <div class="xl:col-span-7 bg-white rounded-2xl border border-kode-line shadow-card overflow-hidden">
+              <div class="overflow-x-auto custom-scroll">
+                <table class="w-full text-left border-collapse min-w-[640px]">
+                  <thead>
+                    <tr class="bg-slate-50/90 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <th class="py-3.5 px-4">${t('Child Profile', 'Profil Siswa')}</th>
+                      <th class="py-3.5 px-4">${t('Program & Slot', 'Program & Jadwal')}</th>
+                      <th class="py-3.5 px-4">${t('Background', 'Latar Belakang')}</th>
+                      <th class="py-3.5 px-4">${t('Status', 'Status')}</th>
+                      <th class="py-3.5 px-4 text-right">${t('Action', 'Aksi')}</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-sm">
+                    ${filteredTrials.map(tr => {
+                      const selected = activeTrial && activeTrial.id === tr.id;
+                      return `
+                        <tr class="${selected ? 'bg-kode-tealSoft/30' : 'hover:bg-slate-50/70'} transition">
+                          <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-3">
+                              <div class="w-9 h-9 rounded-full bg-sky-100 text-sky-800 font-bold text-xs flex items-center justify-center shrink-0">
+                                ${escapeHTML(tr.initials)}
+                              </div>
+                              <div>
+                                <div class="font-bold text-slate-900">${escapeHTML(tr.studentName)}</div>
+                                <div class="text-xs text-slate-500">${tr.age} yrs (${escapeHTML(tr.grade)}) · ${escapeHTML(tr.parentName)}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td class="py-3.5 px-4">
+                            <div class="text-xs font-bold text-kode-teal">${escapeHTML(tr.trackLabel)}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">${escapeHTML(tr.date)} · ${escapeHTML(tr.time)}</div>
+                          </td>
+                          <td class="py-3.5 px-4 text-xs text-slate-600 max-w-[180px]">
+                            <div class="font-semibold text-slate-800">${escapeHTML(tr.background)}</div>
+                            <div class="text-slate-500 truncate">${escapeHTML(tr.notes)}</div>
+                          </td>
+                          <td class="py-3.5 px-4">${statusBadge(tr.status)}</td>
+                          <td class="py-3.5 px-4 text-right">
+                            <button
+                              type="button"
+                              onclick="state.selectedTrialId = '${tr.id}'; render();"
+                              class="px-3 py-1.5 rounded-lg bg-kode-tealSoft hover:bg-kode-teal hover:text-white text-kode-teal text-xs font-bold transition"
+                            >
+                              ${t('Evaluate', 'Evaluasi')}
+                            </button>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Right Panel: Trial Evaluation & Feedback Form -->
+            ${activeTrial ? `
+              <div class="xl:col-span-5 bg-white rounded-2xl border border-kode-line shadow-card p-5 space-y-4">
+                <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-kode-teal">${t('Trial Class Evaluation', 'Evaluasi Kelas Trial')}</span>
+                    <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">${escapeHTML(activeTrial.studentName)}</h3>
+                    <p class="text-xs text-slate-500">${escapeHTML(activeTrial.trackLabel)} · ${escapeHTML(activeTrial.room)} · ${escapeHTML(activeTrial.time)}</p>
+                  </div>
+                  ${statusBadge(activeTrial.status)}
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs space-y-1">
+                  <div><span class="font-bold text-slate-700">${t('Parent / Consultant', 'Orang Tua / Konsultan')}:</span> ${escapeHTML(activeTrial.parentName)} · <span class="text-kode-teal font-semibold">${escapeHTML(activeTrial.consultant)}</span></div>
+                  <div><span class="font-bold text-slate-700">${t('Child Background', 'Latar Belakang')}:</span> ${escapeHTML(activeTrial.background)} (${escapeHTML(activeTrial.notes)})</div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="trialEngagementInput" class="block text-xs font-bold text-slate-700 mb-1">
+                      ${t('Engagement Score (1–5)', 'Skor Antusiasme (1–5)')}
+                    </label>
+                    <select id="trialEngagementInput" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800 bg-white outline-none focus:border-kode-teal">
+                      ${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${activeTrial.feedback.engagement === n ? 'selected' : ''}>${n} / 5 ${n >= 4 ? '★' : ''}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label for="trialAptitudeInput" class="block text-xs font-bold text-slate-700 mb-1">
+                      ${t('Coding / STEM Aptitude', 'Minat & Kemampuan')}
+                    </label>
+                    <select id="trialAptitudeInput" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800 bg-white outline-none focus:border-kode-teal">
+                      ${['Very High', 'High', 'Good', 'Developing'].map(ap => `<option value="${ap}" ${activeTrial.feedback.aptitude === ap ? 'selected' : ''}>${ap}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="trialRecommendationInput" class="block text-xs font-bold text-slate-700 mb-1">
+                    ${t('Recommended Track & Package', 'Rekomendasi Program & Paket')}
+                  </label>
+                  <input
+                    id="trialRecommendationInput"
+                    type="text"
+                    value="${escapeHTML(activeTrial.feedback.recommendation)}"
+                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 outline-none focus:border-kode-teal"
+                  />
+                </div>
+
+                <div>
+                  <label for="trialSummaryInput" class="block text-xs font-bold text-slate-700 mb-1">
+                    ${t('Instructor Trial Feedback Notes', 'Catatan Umpan Balik Pengajar')}
+                  </label>
+                  <textarea
+                    id="trialSummaryInput"
+                    rows="3"
+                    placeholder="${t('Share how the student performed during the trial activity...', 'Tuliskan performa siswa selama sesi trial...')}"
+                    class="w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-800 outline-none focus:border-kode-teal"
+                  >${escapeHTML(activeTrial.feedback.summary)}</textarea>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="saveTrialFeedback('${activeTrial.id}', true)"
+                  class="w-full py-2.5 px-4 rounded-xl bg-kode-teal hover:bg-kode-tealMid text-white text-xs font-bold transition shadow-sm"
+                >
+                  ${t('Save Feedback & Mark Completed', 'Simpan Umpan Balik & Tandai Selesai')}
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 4: CURRICULUM & LESSON ROADMAPS
+    // =========================================================================
+    function renderCurriculumView() {
+      const selectedProgram = state.programs.find(p => p.name === state.curriculumTrack) || state.programs[0];
+
+      return `
+        ${renderTopBar('Curriculum', t('Curriculum & Learning Tracks', 'Kurikulum & Jalur Belajar'))}
+
+        <div class="p-4 sm:p-7 space-y-6 max-w-[1440px]">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">${t('Select Learning Program Track', 'Pilih Jalur Program Belajar')}</h2>
+            <p class="text-xs sm:text-sm text-slate-500">
+              ${t('Browse 3-level roadmaps, lesson modules, topics, and hands-on student project outputs.', 'Jelajahi roadmap 3 level, modul pelajaran, topik, dan hasil proyek siswa.')}
+            </p>
+          </div>
+
+          <!-- 4 Program Track Cards (Matches Program Screenshot) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            ${state.programs.map(prog => {
+              const active = prog.name === selectedProgram.name;
+              return `
+                <button
+                  type="button"
+                  onclick="state.curriculumTrack = '${prog.name}'; state.expandedLevelId = prog.levels[0].id; render();"
+                  class="text-left bg-white rounded-2xl p-5 border transition shadow-card flex flex-col justify-between ${
+                    active ? 'border-kode-teal ring-2 ring-kode-teal/15' : 'border-kode-line hover:border-kode-tealBorder'
+                  }"
+                >
+                  <div>
+                    <div class="w-11 h-11 rounded-xl ${prog.badgeBg} flex items-center justify-center text-2xl mb-3.5">
+                      ${prog.emoji}
+                    </div>
+                    <h3 class="text-base font-extrabold text-slate-900">${escapeHTML(prog.name)}</h3>
+                    <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">${escapeHTML(prog.summary)}</p>
+                  </div>
+                  <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold">
+                    <span class="text-rose-600">🎯 ${prog.roadmapsCount} Level Roadmaps</span>
+                    <span class="text-kode-teal">${active ? 'Viewing ↓' : 'View Levels →'}</span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Selected Program Level Roadmap -->
+          <div class="bg-white rounded-2xl border border-kode-line shadow-card p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">${selectedProgram.emoji}</span>
+                <div>
+                  <h3 class="text-lg font-extrabold text-slate-900">${escapeHTML(selectedProgram.name)} — ${t('Level Roadmaps', 'Roadmap Level')}</h3>
+                  <p class="text-xs text-slate-500">${escapeHTML(selectedProgram.summary)}</p>
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-kode-tealSoft text-kode-teal">
+                ${selectedProgram.levels.length} ${t('Levels Available', 'Level Tersedia')}
+              </span>
+            </div>
+
+            <div class="space-y-3">
+              ${selectedProgram.levels.map(lvl => {
+                const isOpen = state.expandedLevelId === lvl.id;
+                return `
+                  <div class="rounded-2xl border border-slate-200/90 overflow-hidden">
+                    <button
+                      type="button"
+                      onclick="state.expandedLevelId = '${lvl.id}'; render();"
+                      class="w-full p-4 bg-slate-50/70 hover:bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left transition"
+                    >
+                      <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-kode-tealSoft text-kode-teal">${escapeHTML(lvl.code)}</span>
+                          <span class="text-xs font-semibold text-slate-500">${escapeHTML(lvl.ageRange)} · ${lvl.sessions} ${t('sessions', 'sesi')}</span>
+                        </div>
+                        <div class="text-sm font-extrabold text-slate-900 mt-1">${escapeHTML(lvl.title)}</div>
+                      </div>
+                      <div class="text-xs font-bold text-kode-teal shrink-0">
+                        ${t('Project', 'Proyek')}: ${escapeHTML(lvl.project)} ${isOpen ? '▲' : '▼'}
+                      </div>
+                    </button>
+
+                    ${isOpen ? `
+                      <div class="p-4 bg-white divide-y divide-slate-100">
+                        ${lvl.modules.map(mod => `
+                          <div class="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                              <div class="text-xs font-bold text-slate-900 flex items-center gap-2">
+                                <span class="w-4 h-4 rounded-full text-[10px] flex items-center justify-center ${mod.done ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                                  ${mod.done ? '✓' : '•'}
+                                </span>
+                                <span>${escapeHTML(mod.name)}</span>
+                              </div>
+                              <div class="text-xs text-slate-500 mt-0.5 pl-6">${escapeHTML(mod.topics)}</div>
+                            </div>
+                            <span class="pl-6 sm:pl-0 text-[11px] font-bold ${mod.done ? 'text-emerald-700' : 'text-slate-400'}">
+                              ${mod.done ? t('Covered', 'Selesai Diajarkan') : t('Upcoming', 'Berikutnya')}
+                            </span>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 5: MY PERFORMANCE & TEACHING METRICS
+    // =========================================================================
+    function renderPerformanceView() {
+      const pct = Math.min(100, Math.round((state.teacher.teachingHoursCompleted / state.teacher.teachingHoursTarget) * 100));
+
+      return `
+        ${renderTopBar('Performance', t('My Performance & Teaching Metrics', 'Performa & Metrik Mengajar Saya'))}
+
+        <div class="p-4 sm:p-7 space-y-6 max-w-[1440px]">
+          <!-- Hero Summary Banner -->
+          <section class="hero-teal-gradient rounded-3xl p-6 sm:p-7 text-white shadow-card">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-teal-200">${t('Instructor Profile', 'Profil Pengajar')}</div>
+                <div class="text-2xl font-extrabold mt-1">${escapeHTML(state.teacher.name)}</div>
+                <div class="text-xs text-teal-100/85 mt-1">${escapeHTML(state.teacher.role)} · ${escapeHTML(state.teacher.fullBranch)}</div>
+              </div>
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-teal-200">${t('Teaching Hours Delivered', 'Jam Mengajar Terlaksana')}</div>
+                <div class="text-2xl font-extrabold mt-1 text-emerald-300">
+                  ${state.teacher.teachingHoursCompleted} / ${state.teacher.teachingHoursTarget} hrs
+                </div>
+                <div class="text-xs text-teal-100/85 mt-1">${pct}% ${t('of monthly teaching allocation', 'dari alokasi mengajar bulanan')}</div>
+              </div>
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-teal-200">${t('Trial-to-Enrollment Rate', 'Konversi Trial ke Daftar')}</div>
+                <div class="text-2xl font-extrabold mt-1 text-amber-300">${escapeHTML(state.teacher.trialConversionRate)}</div>
+                <div class="text-xs text-teal-100/85 mt-1">${t('Recognition', 'Penghargaan')}: ${escapeHTML(state.teacher.badge)}</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Metric Breakdown Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-kode-line shadow-card">
+              <div class="text-xs font-semibold text-slate-500">${t('Session Punctuality & Attendance', 'Ketepatan & Kehadiran Sesi')}</div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-2">${escapeHTML(state.teacher.attendanceRate)}</div>
+              <p class="text-xs text-emerald-700 font-semibold mt-2">${t('Zero unexcused delays or cancellations', 'Tanpa keterlambatan atau pembatalan')}</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-kode-line shadow-card">
+              <div class="text-xs font-semibold text-slate-500">${t('Completed Trial Sessions', 'Sesi Trial Selesai')}</div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-2">${state.trials.length}</div>
+              <p class="text-xs text-slate-500 mt-2">${t('Across Robotics, Web Coder & App Creator', 'Di program Robotics, Web Coder & App Creator')}</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-kode-line shadow-card">
+              <div class="text-xs font-semibold text-slate-500">${t('Progress Report Timeliness', 'Ketepatan Laporan Progres')}</div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-2">96%</div>
+              <p class="text-xs text-kode-teal font-semibold mt-2">${t('Reviewed smoothly by Setiabudi CM', 'Diperiksa tepat waktu oleh CM Setiabudi')}</p>
+            </div>
+          </div>
+
+          <!-- Milestone Note -->
+          <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-800">📌 ${t('Branch Management Note', 'Catatan Manajemen Cabang')}</div>
+              <div class="text-sm font-bold text-slate-900 mt-1">${t('100% Teacher Attendance & High Trial Conversion', '100% Kehadiran Pengajar & Konversi Trial Tinggi')}</div>
+              <p class="text-xs text-slate-600 mt-0.5">
+                ${t(
+                  'Recognized by Central Manager Alexandra R. for zero schedule delays and strong trial conversion in Setiabudi.',
+                  'Diapresiasi oleh Central Manager Alexandra R. atas ketepatan jadwal dan konversi trial di Setiabudi.'
+                )}
+              </p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-white border border-amber-200 text-amber-800 shrink-0">
+              ${escapeHTML(state.teacher.badge)}
+            </span>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 6: MY EARNINGS & PAYSLIP HISTORY (READ-ONLY MIRROR OF BRANCH PAYROLL)
+    // =========================================================================
+    function renderEarningsView() {
+      const currentTotal = state.teacher.baseSalary + state.teacher.teachingBonus + state.teacher.trialBonus;
+
+      return `
+        ${renderTopBar('Earnings', t('My Earnings & Payslips', 'Pendapatan & Slip Gaji Saya'))}
+
+        <div class="p-4 sm:p-7 space-y-6 max-w-[1440px]">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-lg font-extrabold text-slate-900">${t('Compensation Breakdown', 'Rincian Kompensasi')} (${escapeHTML(state.teacher.payPeriod)})</h2>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                  🔒 ${t('Locked / Read-Only', 'Terkunci / Hanya Baca')}
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-500">
+                ${t('Mirrors your approved Setiabudi Branch payroll record. Contact CM or HR for adjustments.', 'Selaras dengan data penggajian Cabang Setiabudi yang telah disetujui.')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="window.print()"
+              class="no-print inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 transition"
+            >
+              <span>🖨</span>
+              <span>${t('Print Payslip', 'Cetak Slip Gaji')}</span>
+            </button>
+          </div>
+
+          <!-- 3 Compensation Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-kode-line shadow-card">
+              <div class="text-xs font-semibold text-slate-500">${t('Base Salary', 'Gaji Pokok')}</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-2">${formatIDR(state.teacher.baseSalary)}</div>
+              <div class="text-xs text-slate-400 mt-1">${escapeHTML(state.teacher.role)}</div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-kode-line shadow-card">
+              <div class="text-xs font-semibold text-slate-500">${t('Teaching & Trial Bonus', 'Bonus Mengajar & Trial')}</div>
+              <div class="text-2xl font-extrabold text-emerald-700 mt-2">+${formatIDR(state.teacher.teachingBonus + state.teacher.trialBonus)}</div>
+              <div class="text-xs text-slate-500 mt-1">
+                ${t('Teaching', 'Mengajar')}: ${formatIDR(state.teacher.teachingBonus)} · Trial: ${formatIDR(state.teacher.trialBonus)}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border-2 border-kode-teal shadow-card">
+              <div class="flex items-center justify-between text-xs font-bold text-kode-teal">
+                <span>${t('Total Payout', 'Total Diterima')}</span>
+                ${statusBadge(state.teacher.payrollStatus)}
+              </div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-2">${formatIDR(currentTotal)}</div>
+              <div class="text-xs text-slate-500 mt-1">${escapeHTML(state.teacher.payPeriod)} · ${escapeHTML(state.teacher.fullBranch)}</div>
+            </div>
+          </div>
+
+          <!-- Payout History Table -->
+          <div class="bg-white rounded-2xl border border-kode-line shadow-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">${t('Recent Payout History', 'Riwayat Pembayaran Gaji')}</h3>
+              <span class="text-xs text-slate-400">${escapeHTML(state.teacher.fullBranch)}</span>
+            </div>
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-left border-collapse min-w-[640px]">
+                <thead>
+                  <tr class="bg-slate-50/90 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-5">${t('Period', 'Periode')}</th>
+                    <th class="py-3.5 px-5">${t('Base Salary', 'Gaji Pokok')}</th>
+                    <th class="py-3.5 px-5">${t('Teaching Bonus', 'Bonus Kelas')}</th>
+                    <th class="py-3.5 px-5">${t('Trial Bonus', 'Bonus Trial')}</th>
+                    <th class="py-3.5 px-5">${t('Total Payout', 'Total')}</th>
+                    <th class="py-3.5 px-5">${t('Status', 'Status')}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${state.payoutHistory.map(row => `
+                    <tr class="hover:bg-slate-50/70 transition">
+                      <td class="py-3.5 px-5 font-bold text-slate-900">
+                        <div>${escapeHTML(row.period)}</div>
+                        <div class="text-[11px] font-normal text-slate-400">${escapeHTML(row.date)}</div>
+                      </td>
+                      <td class="py-3.5 px-5 text-slate-700">${formatIDR(row.base)}</td>
+                      <td class="py-3.5 px-5 font-semibold text-emerald-700">+${formatIDR(row.teachingBonus)}</td>
+                      <td class="py-3.5 px-5 font-semibold text-emerald-700">+${formatIDR(row.trialBonus)}</td>
+                      <td class="py-3.5 px-5 font-extrabold text-slate-900">${formatIDR(row.total)}</td>
+                      <td class="py-3.5 px-5">${statusBadge(row.status)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // REPLACEMENT REQUEST MODAL & TOAST BANNER
+    // =========================================================================
+    function renderReplacementModal() {
+      if (!state.replacementModalOpen) return '';
+
+      return `
+        <div class="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-slate-900">${t('Request Session Replacement', 'Ajukan Guru Pengganti / Reschedule')}</h3>
+              <button type="button" onclick="state.replacementModalOpen = false; render();" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+            </div>
+
+            <form onsubmit="submitReplacementRequest(event)" class="space-y-3.5 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">${t('Select Session', 'Pilih Sesi')}</label>
+                <select
+                  onchange="state.replacementForm.sessionId = this.value;"
+                  class="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-semibold text-slate-800 bg-white outline-none focus:border-kode-teal"
+                >
+                  ${state.sessions.map(s => `
+                    <option value="${s.id}" ${state.replacementForm.sessionId === s.id ? 'selected' : ''}>
+                      ${escapeHTML(s.dayLabel)} ${escapeHTML(s.dateNum)} · ${escapeHTML(s.title)} (${escapeHTML(s.timeSlot)})
+                    </option>
+                  `).join('')}
+                </select>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">${t('Reason', 'Alasan')}</label>
+                <select
+                  onchange="state.replacementForm.reason = this.value;"
+                  class="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-semibold text-slate-800 bg-white outline-none focus:border-kode-teal"
+                >
+                  <option value="Excused medical / personal leave">Excused medical / personal leave</option>
+                  <option value="Schedule conflict with branch event">Schedule conflict with branch event</option>
+                  <option value="Student makeup / replacement slot">Student makeup / replacement slot</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">${t('Preferred Replacement / Makeup Slot', 'Alternatif Jadwal / Pengganti')}</label>
+                <input
+                  type="text"
+                  value="${escapeHTML(state.replacementForm.preferredSlot)}"
+                  oninput="state.replacementForm.preferredSlot = this.value;"
+                  required
+                  class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-slate-800 outline-none focus:border-kode-teal"
+                />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">${t('Notes for Central Manager', 'Catatan untuk Central Manager')}</label>
+                <textarea
+                  rows="2"
+                  oninput="state.replacementForm.notes = this.value;"
+                  placeholder="${t('Optional notes on lab prep or co-teacher...', 'Catatan opsional persiapan lab atau pengajar...')}"
+                  class="w-full rounded-xl border border-slate-200 p-3 text-slate-800 outline-none focus:border-kode-teal"
+                ></textarea>
+              </div>
+
+              <div class="pt-2 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onclick="state.replacementModalOpen = false; render();"
+                  class="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-600 hover:bg-slate-50"
+                >
+                  ${t('Cancel', 'Batal')}
+                </button>
+                <button
+                  type="submit"
+                  class="px-5 py-2.5 rounded-xl bg-kode-teal hover:bg-kode-tealMid text-white font-bold shadow-sm"
+                >
+                  ${t('Send Request', 'Kirim Permintaan')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderToast() {
+      if (!state.toast) return '';
+      const tone = state.toast.type === 'info'
+        ? 'bg-slate-900 text-white'
+        : 'bg-kode-tealDark text-white';
+
+      return `
+        <div class="no-print fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl ${tone} shadow-float flex items-center gap-2.5 text-xs font-bold">
+          <span>${state.toast.type === 'info' ? '💾' : '✓'}</span>
+          <span>${escapeHTML(state.toast.message)}</span>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // ROOT RENDER LOOP
+    // =========================================================================
+    function render() {
+      const root = document.getElementById('app');
+      let mainContent = '';
+
+      switch (state.activeNav) {
+        case 'schedule':
+          mainContent = renderScheduleView();
+          break;
+        case 'trials':
+          mainContent = renderTrialsView();
+          break;
+        case 'curriculum':
+          mainContent = renderCurriculumView();
+          break;
+        case 'performance':
+          mainContent = renderPerformanceView();
+          break;
+        case 'earnings':
+          mainContent = renderEarningsView();
+          break;
+        case 'today':
+        default:
+          mainContent = renderTodayView();
+          break;
+      }
+
+      root.innerHTML = `
+        ${renderSidebar()}
+        <main class="flex-1 min-w-0 flex flex-col">
+          ${mainContent}
+        </main>
+        ${renderReplacementModal()}
+        ${renderToast()}
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>
